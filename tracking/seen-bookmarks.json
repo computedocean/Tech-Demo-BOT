@@ -8,7 +8,7 @@
     },
     {
       "id": "2117203560794591236",
-      "title": "NVIDIA OpenShell (agent sandbox) — runner-up",
+      "title": "NVIDIA OpenShell (agent sandbox) \u2014 runner-up",
       "url": "https://x.com/thisdudelikesAI/status/2117203560794591236",
       "date": "2026-11-04"
     },
@@ -143,6 +143,13 @@
       "url": "https://x.com/gippp69/status/2124170727473500234",
       "date": "2026-11-23",
       "app": "apps/ffmpeg-skill-cutroom"
+    },
+    {
+      "id": "2124569189570498823",
+      "title": "Hunyuan3D-2 (Tencent text/image-to-textured-3D-mesh model)",
+      "url": "https://x.com/0x_rody/status/2124569189570498823",
+      "date": "2026-11-28",
+      "app": "apps/hunyuan3d-forge"
     }
   ],
   "skipped": [
