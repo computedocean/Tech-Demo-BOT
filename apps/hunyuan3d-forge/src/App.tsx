@@ -10,6 +10,7 @@ import { MeshViewer } from '@/components/viewer.tsx'
 import { downloadBlob, exportGlb, readMeshBytes } from '@/domain/export.ts'
 import {
   galleryMeshFor,
+  pruneSessionMeshes,
   readGallery,
   removeGalleryItem,
   saveGalleryItem,
@@ -127,13 +128,15 @@ export default function App() {
       id: view.id,
       prompt: view.prompt,
       imageName: view.imageName,
-      mode: view.mode,
+      mode: stored.mode,
       createdAt: new Date(view.startedAt).toISOString(),
       meshRef: stored.meshRef,
       meshLabel: view.meshLabel ?? 'Mesh',
       note: stored.note,
     }
-    setGallery(saveGalleryItem(window.localStorage, record))
+    const saved = saveGalleryItem(window.localStorage, record)
+    pruneSessionMeshes(sessionMeshes.current, saved)
+    setGallery(saved)
     setActiveId(view.id)
   }
 
@@ -242,7 +245,10 @@ export default function App() {
   }
 
   function removeItem(id: string) {
-    setGallery(removeGalleryItem(window.localStorage, id))
+    const saved = removeGalleryItem(window.localStorage, id)
+    sessionMeshes.current.delete(id)
+    pruneSessionMeshes(sessionMeshes.current, saved)
+    setGallery(saved)
     if (activeId === id) setActiveId(null)
   }
 

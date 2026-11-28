@@ -4,7 +4,16 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { exportGlb, isGlb } from './export.ts'
-import { bytesToDataUrl, galleryMeshFor, memoryStore, persistableMesh, readGallery, removeGalleryItem, saveGalleryItem } from './gallery.ts'
+import {
+  bytesToDataUrl,
+  galleryMeshFor,
+  memoryStore,
+  persistableMesh,
+  pruneSessionMeshes,
+  readGallery,
+  removeGalleryItem,
+  saveGalleryItem,
+} from './gallery.ts'
 import { MOCK_STAGE_MS, runForge, type JobView } from './run.ts'
 import { SAMPLE_MESHES, selectSample } from './samples.ts'
 import { MAX_IMAGE_BYTES, validateDraft } from './validate.ts'
@@ -176,6 +185,19 @@ describe('gallery persistence', () => {
     expect(stored.meshRef).toBe(selectSample('a small clay cup').src)
     expect(stored.meshRef).not.toBe(liveRef)
     expect(stored.note).toContain('mock fixture')
+    expect(stored.mode).toBe('mock')
+    const kept = galleryMeshFor({ mode: 'live', prompt: 'a small clay cup', meshRef: liveRef, notice: null })
+    expect(kept.mode).toBe('live')
+    expect(kept.meshRef.startsWith('data:')).toBe(true)
+  })
+
+  test('drops session meshes that are no longer in the gallery', () => {
+    const session = new Map<string, string>([
+      ['kept', 'data:model/gltf-binary;base64,aaa'],
+      ['removed', 'data:model/gltf-binary;base64,bbb'],
+    ])
+    pruneSessionMeshes(session, [{ id: 'kept' }])
+    expect([...session.keys()]).toEqual(['kept'])
   })
 })
 

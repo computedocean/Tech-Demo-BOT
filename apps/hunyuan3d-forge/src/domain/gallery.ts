@@ -76,9 +76,9 @@ export function removeGalleryItem(store: KeyValueStore, id: string): GalleryReco
 export function galleryMeshFor(
   view: { mode: 'mock' | 'live'; prompt: string; meshRef: string; notice: string | null },
   limit = GALLERY_GLB_LIMIT,
-): { meshRef: string; note: string | null } {
+): { meshRef: string; note: string | null; mode: 'mock' | 'live' } {
   if (view.mode !== 'live' || !view.meshRef.startsWith('data:')) {
-    return { meshRef: view.meshRef, note: view.notice }
+    return { meshRef: view.meshRef, note: view.notice, mode: view.mode }
   }
   const stored = persistableMesh({
     mode: 'live',
@@ -86,7 +86,19 @@ export function galleryMeshFor(
     liveBytes: decodeBase64(view.meshRef),
     limit,
   })
-  return { meshRef: stored.meshRef, note: stored.note ?? view.notice }
+  const replaced = !stored.meshRef.startsWith('data:')
+  return {
+    meshRef: stored.meshRef,
+    note: stored.note ?? view.notice,
+    mode: replaced ? 'mock' : 'live',
+  }
+}
+
+export function pruneSessionMeshes(session: Map<string, string>, records: { id: string }[]) {
+  const ids = new Set(records.map((row) => row.id))
+  for (const id of session.keys()) {
+    if (!ids.has(id)) session.delete(id)
+  }
 }
 
 export function bytesToDataUrl(bytes: Uint8Array): string {
