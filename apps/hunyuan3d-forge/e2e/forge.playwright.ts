@@ -46,3 +46,12 @@ test('shows a mock forge with stages, viewer, and gallery', async ({ page }) => 
   await expect(page.getByTestId('download-status')).toContainText('.glb')
   await page.waitForTimeout(900)
 })
+
+test('a failed mesh load shows an error instead of a blank viewer', async ({ page }) => {
+  await page.route('**/samples/*.glb', (route) => route.abort())
+  await page.goto('/')
+  await page.getByTestId('prompt').fill('a faceted clay prism on a workbench')
+  await page.getByTestId('forge-button').click()
+  await expect(page.getByTestId('stage-ready')).toHaveAttribute('data-state', 'current', { timeout: 20_000 })
+  await expect(page.getByRole('alert')).toContainText('This mesh could not be displayed.', { timeout: 10_000 })
+})

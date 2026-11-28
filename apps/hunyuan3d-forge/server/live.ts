@@ -61,6 +61,9 @@ function isGlb(bytes: Uint8Array): boolean {
   return bytes.byteLength >= 12 && bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46
 }
 
+export const LIVE_POLL_INTERVAL_MS = 1500
+export const LIVE_MAX_POLLS = 120
+
 export async function requestLiveGlb(
   input: { text: string; imageBase64: string | null },
   config: { base: string; token: string | null },
@@ -93,10 +96,10 @@ export async function requestLiveGlb(
     return bytes
   }
   if (!first.uid) throw new Error('Live endpoint did not return a job id.')
-  const maxPolls = options?.maxPolls ?? 40
+  const maxPolls = options?.maxPolls ?? LIVE_MAX_POLLS
   const wait = options?.wait ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)))
   for (let attempt = 0; attempt < maxPolls; attempt += 1) {
-    await wait(1500)
+    await wait(LIVE_POLL_INTERVAL_MS)
     const status = await fetchImpl(`${config.base}/status/${encodeURIComponent(first.uid)}`, {
       headers: headersFor(config.token),
     })

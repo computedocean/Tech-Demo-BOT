@@ -7,17 +7,16 @@ import { Label } from '@/components/ui/label.tsx'
 import { Textarea } from '@/components/ui/textarea.tsx'
 import { ForgeFooter } from '@/components/footer.tsx'
 import { MeshViewer } from '@/components/viewer.tsx'
-import { decodeBase64, downloadBlob, exportGlb, readMeshBytes } from '@/domain/export.ts'
+import { downloadBlob, exportGlb, readMeshBytes } from '@/domain/export.ts'
 import {
+  galleryMeshFor,
   readGallery,
   removeGalleryItem,
   saveGalleryItem,
-  persistableMesh,
   type GalleryRecord,
 } from '@/domain/gallery.ts'
 import { PROGRESS_STAGES, runForge, stageLabel, type JobStage, type JobView } from '@/domain/run.ts'
-import { selectSample } from '@/domain/samples.ts'
-import { imageError, type ImageDraft } from '@/domain/validate.ts'
+import { imageError, resolveImageType, type ImageDraft } from '@/domain/validate.ts'
 
 type Shown = {
   meshRef: string
@@ -49,22 +48,6 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary)
 }
 
-function settleMesh(view: JobView): JobView {
-  if (view.mode !== 'live' || !view.meshRef?.startsWith('data:')) return view
-  const bytes = decodeBase64(view.meshRef)
-  const stored = persistableMesh({
-    mode: 'live',
-    bundledRef: selectSample(view.prompt).src,
-    liveBytes: bytes,
-  })
-  return {
-    ...view,
-    meshRef: stored.meshRef,
-    notice: stored.note ?? view.notice,
-    mode: stored.meshRef.startsWith('data:') ? 'live' : 'mock',
-  }
-}
-
 export default function App() {
   const [prompt, setPrompt] = useState('')
   const [image, setImage] = useState<ImageDraft | null>(null)
@@ -85,10 +68,12 @@ export default function App() {
   const [dragging, setDragging] = useState(false)
   const timers = useRef<number[]>([])
   const ticket = useRef(0)
+  const sessionMeshes = useRef(new Map<string, string>())
 
   useEffect(() => {
+    const ids = timers.current
     return () => {
-      for (const id of timers.current) window.clearTimeout(id)
+      for (const id of ids) window.clearTimeout(id)
     }
   }, [])
 
@@ -105,14 +90,14 @@ export default function App() {
 
   function takeFile(next: File | undefined) {
     if (!next) return
-    const draft = { name: next.name, type: next.type || 'application/octet-stream', size: next.size }
+    const draft = { name: next.name, type: resolveImageType(next.name, next.type), size: next.size }
     const error = imageError(draft)
     if (error) {
       setFormError(error)
       return
     }
     setFormError(null)
-    setImage({ ...draft, type: draft.type === 'image/jpg' ? 'image/jpeg' : draft.type })
+    setImage(draft)
     setFile(next)
     setPreview((current) => {
       if (current) URL.revokeObjectURL(current)
@@ -131,27 +116,34 @@ export default function App() {
 
   function remember(view: JobView) {
     if (!view.meshRef || (view.stage !== 'ready' && view.stage !== 'error')) return
+    if (view.mode === 'live') sessionMeshes.current.set(view.id, view.meshRef)
+    const stored = galleryMeshFor({
+      mode: view.mode,
+      prompt: view.prompt,
+      meshRef: view.meshRef,
+      notice: view.notice,
+    })
     const record: GalleryRecord = {
       id: view.id,
       prompt: view.prompt,
       imageName: view.imageName,
       mode: view.mode,
       createdAt: new Date(view.startedAt).toISOString(),
-      meshRef: view.meshRef,
+      meshRef: stored.meshRef,
       meshLabel: view.meshLabel ?? 'Mesh',
-      note: view.notice,
+      note: stored.note,
     }
     setGallery(saveGalleryItem(window.localStorage, record))
     setActiveId(view.id)
   }
 
-  function show(view: JobView) {
+  function show(view: JobView, note: string | null = view.notice) {
     if (!view.meshRef || !view.meshLabel) return
     setShown({
       meshRef: view.meshRef,
       meshLabel: view.meshLabel,
       mode: view.mode,
-      note: view.notice,
+      note,
     })
     setDownloadError(null)
   }
@@ -202,12 +194,17 @@ export default function App() {
         : undefined,
       onUpdate: (view) => {
         if (ticket.current !== current) return
-        const settled = settleMesh(view)
-        setJob(settled)
-        if (settled.stage === 'error' && settled.message && !settled.meshRef) setFormError(settled.message)
-        if (settled.meshRef) {
-          show(settled)
-          remember(settled)
+        setJob(view)
+        if (view.stage === 'error' && view.message && !view.meshRef) setFormError(view.message)
+        if (view.meshRef) {
+          const stored = galleryMeshFor({
+            mode: view.mode,
+            prompt: view.prompt,
+            meshRef: view.meshRef,
+            notice: view.notice,
+          })
+          show(view, stored.note)
+          remember(view)
         }
       },
     })
@@ -232,12 +229,13 @@ export default function App() {
   }
 
   function openGallery(item: GalleryRecord) {
+    const sessionRef = sessionMeshes.current.get(item.id)
     setActiveId(item.id)
     setPrompt(item.prompt)
     setShown({
-      meshRef: item.meshRef,
+      meshRef: sessionRef ?? item.meshRef,
       meshLabel: item.meshLabel,
-      mode: item.mode,
+      mode: sessionRef ? 'live' : item.mode,
       note: item.note,
     })
     setDownloadError(null)

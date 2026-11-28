@@ -1,3 +1,6 @@
+import { decodeBase64 } from './export.ts'
+import { selectSample } from './samples.ts'
+
 export const GALLERY_KEY = 'hunyuan3d-forge.gallery'
 export const GALLERY_GLB_LIMIT = 120_000
 
@@ -70,6 +73,22 @@ export function removeGalleryItem(store: KeyValueStore, id: string): GalleryReco
   return next
 }
 
+export function galleryMeshFor(
+  view: { mode: 'mock' | 'live'; prompt: string; meshRef: string; notice: string | null },
+  limit = GALLERY_GLB_LIMIT,
+): { meshRef: string; note: string | null } {
+  if (view.mode !== 'live' || !view.meshRef.startsWith('data:')) {
+    return { meshRef: view.meshRef, note: view.notice }
+  }
+  const stored = persistableMesh({
+    mode: 'live',
+    bundledRef: selectSample(view.prompt).src,
+    liveBytes: decodeBase64(view.meshRef),
+    limit,
+  })
+  return { meshRef: stored.meshRef, note: stored.note ?? view.notice }
+}
+
 export function bytesToDataUrl(bytes: Uint8Array): string {
   let binary = ''
   const chunk = 0x8000
@@ -92,7 +111,7 @@ export function persistableMesh(options: {
   if (options.liveBytes.byteLength > limit) {
     return {
       meshRef: options.bundledRef,
-      note: 'The live mesh was too large for local storage. Reopening loads the original mock fixture for this prompt.',
+      note: 'This live mesh is too large to keep in local storage. After a reload, this entry opens the original mock fixture for this prompt.',
     }
   }
   return { meshRef: bytesToDataUrl(options.liveBytes), note: null }

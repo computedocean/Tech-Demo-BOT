@@ -4,11 +4,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { exportGlb, isGlb } from './export.ts'
-import { memoryStore, persistableMesh, readGallery, removeGalleryItem, saveGalleryItem } from './gallery.ts'
+import { bytesToDataUrl, galleryMeshFor, memoryStore, persistableMesh, readGallery, removeGalleryItem, saveGalleryItem } from './gallery.ts'
 import { MOCK_STAGE_MS, runForge, type JobView } from './run.ts'
 import { SAMPLE_MESHES, selectSample } from './samples.ts'
 import { MAX_IMAGE_BYTES, validateDraft } from './validate.ts'
-import { handleGenerateRequest, readLiveConfig, type FetchLike } from '../../server/live.ts'
+import { handleGenerateRequest, LIVE_MAX_POLLS, LIVE_POLL_INTERVAL_MS, readLiveConfig, type FetchLike } from '../../server/live.ts'
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -117,6 +117,17 @@ describe('prompt and image validation', () => {
     const jpeg = validateDraft({ prompt: '', image: { name: 'ref.jpg', type: 'image/jpg', size: 100 } })
     expect(jpeg.ok).toBe(true)
     if (jpeg.ok) expect(jpeg.image?.type).toBe('image/jpeg')
+    const untyped = validateDraft({ prompt: '', image: { name: 'study.png', type: '', size: 100 } })
+    expect(untyped.ok).toBe(true)
+    if (untyped.ok) expect(untyped.image?.type).toBe('image/png')
+    const unlabeled = validateDraft({
+      prompt: '',
+      image: { name: 'study.webp', type: 'application/octet-stream', size: 100 },
+    })
+    expect(unlabeled.ok).toBe(true)
+    if (unlabeled.ok) expect(unlabeled.image?.type).toBe('image/webp')
+    const textFile = validateDraft({ prompt: '', image: { name: 'notes.txt', type: '', size: 20 } })
+    expect(textFile.ok).toBe(false)
   })
 })
 
@@ -152,6 +163,18 @@ describe('gallery persistence', () => {
       limit: 8,
     })
     expect(stored.meshRef).toBe(SAMPLE_MESHES[1]!.src)
+    expect(stored.note).toContain('mock fixture')
+  })
+
+  test('keeps the live mesh for the current session when storage falls back', () => {
+    const liveRef = bytesToDataUrl(new Uint8Array([0x67, 0x6c, 0x54, 0x46, 1, 2, 3, 4]))
+    const stored = galleryMeshFor(
+      { mode: 'live', prompt: 'a small clay cup', meshRef: liveRef, notice: null },
+      4,
+    )
+    expect(liveRef.startsWith('data:')).toBe(true)
+    expect(stored.meshRef).toBe(selectSample('a small clay cup').src)
+    expect(stored.meshRef).not.toBe(liveRef)
     expect(stored.note).toContain('mock fixture')
   })
 })
@@ -198,6 +221,7 @@ describe('GLB export', () => {
 
 describe('adapter off by default and no keys in the client', () => {
   test('unset env does not call the network', async () => {
+    expect(LIVE_MAX_POLLS * LIVE_POLL_INTERVAL_MS).toBeGreaterThanOrEqual(150_000)
     expect(readLiveConfig({}).enabled).toBe(false)
     expect(readLiveConfig({ HUNYUAN3D_API_BASE: '   ' }).enabled).toBe(false)
     let calls = 0
