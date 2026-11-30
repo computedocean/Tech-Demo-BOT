@@ -150,6 +150,13 @@
       "url": "https://x.com/0x_rody/status/2124569189570498823",
       "date": "2026-11-28",
       "app": "apps/hunyuan3d-forge"
+    },
+    {
+      "id": "2126685074389159995",
+      "title": "three.quarks (three.js particle / VFX engine, MIT)",
+      "url": "https://x.com/0xCarrera/status/2126685074389159995",
+      "date": "2026-11-28",
+      "app": "apps/three-quarks-vfx"
     }
   ],
   "skipped": [
