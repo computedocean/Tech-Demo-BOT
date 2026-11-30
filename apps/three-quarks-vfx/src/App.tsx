@@ -3,7 +3,7 @@ import type { ParticleSystemRef } from 'quarks.r3f'
 import { Badge } from '@/components/ui/badge.tsx'
 import { LabControls } from '@/components/controls.tsx'
 import { LabFooter } from '@/components/footer.tsx'
-import { captureClip, captureScreenshot, downloadBlob, downloadDataUrl, preferredClipMime } from '@/domain/capture.ts'
+import { captureClip, captureScreenshot, downloadBlob, downloadDataUrl, extensionForClip, preferredClipMime } from '@/domain/capture.ts'
 import {
   buildParticleSystemConfig,
   defaultControls,
@@ -69,14 +69,15 @@ export default function App() {
     setRecording(true)
     setStatus('Recording a short clip…')
     const stream = canvas.captureStream(24)
-    const result = await captureClip({ stream, durationMs: 1800, mimeType: preferredClipMime() })
+    const mimeType = preferredClipMime()
+    const result = await captureClip({ stream, durationMs: 1800, mimeType })
     for (const track of stream.getTracks()) track.stop()
     setRecording(false)
     if (result.status === 'skipped') {
       setStatus('Clip capture skipped. MediaRecorder is unavailable.')
       return
     }
-    const filename = `particle-lab-${preset}.webm`
+    const filename = `particle-lab-${preset}.${extensionForClip(result.blob.type || mimeType)}`
     downloadBlob(result.blob, filename)
     setStatus(`Saved ${filename} on this device.`)
   }

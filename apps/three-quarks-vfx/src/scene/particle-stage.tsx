@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { ParticleSystem, QuarksProvider, type ParticleSystemRef } from 'quarks.r3f'
-import { useMemo, type RefObject } from 'react'
+import { useEffect, useMemo, type RefObject } from 'react'
 import {
   AdditiveBlending,
   DoubleSide,
@@ -31,18 +31,11 @@ const RENDER_MODES = {
   Trail: RenderMode.Trail,
 } as const
 
-function LiveSystem({
-  config,
-  playing,
-  systemRef,
-}: {
-  config: ParticleSystemConfig
-  playing: boolean
-  systemRef: RefObject<ParticleSystemRef | null>
-}) {
-  const material = useMemo(() => {
-    return new MeshBasicMaterial({
-      map: createSoftDiskTexture(),
+function useParticleMaterial() {
+  const resources = useMemo(() => {
+    const texture = createSoftDiskTexture()
+    const material = new MeshBasicMaterial({
+      map: texture,
       color: 0xffffff,
       transparent: true,
       blending: AdditiveBlending,
@@ -50,7 +43,28 @@ function LiveSystem({
       side: DoubleSide,
       toneMapped: false,
     })
+    return { texture, material }
   }, [])
+  useEffect(() => {
+    return () => {
+      resources.material.dispose()
+      resources.texture.dispose()
+    }
+  }, [resources])
+  return resources.material
+}
+
+function LiveSystem({
+  config,
+  playing,
+  systemRef,
+  material,
+}: {
+  config: ParticleSystemConfig
+  playing: boolean
+  systemRef: RefObject<ParticleSystemRef | null>
+  material: MeshBasicMaterial
+}) {
 
   const shape = useMemo(() => {
     if (config.shape.type === 'point') return new PointEmitter()
@@ -164,6 +178,7 @@ export function ParticleStage({
   onReady: () => void
 }) {
   const systemKey = JSON.stringify(config)
+  const material = useParticleMaterial()
   return (
     <div
       data-testid="stage"
@@ -177,7 +192,7 @@ export function ParticleStage({
       >
         <color attach="background" args={['#0c1018']} />
         <QuarksProvider>
-          <LiveSystem key={systemKey} config={config} playing={playing} systemRef={systemRef} />
+          <LiveSystem key={systemKey} config={config} playing={playing} systemRef={systemRef} material={material} />
         </QuarksProvider>
         <StageSet />
         <OrbitControls

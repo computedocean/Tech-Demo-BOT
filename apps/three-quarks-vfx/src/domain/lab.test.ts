@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { captureClip, captureScreenshot, type ClipRecorder } from './capture.ts'
+import { captureClip, captureScreenshot, extensionForClip, type ClipRecorder } from './capture.ts'
 import {
   buildParticleSystemConfig,
   defaultControls,
@@ -144,6 +144,13 @@ describe('capture helpers', () => {
 
     const skipped = await captureClip({ stream: { stub: true }, recorder: null })
     expect(skipped).toEqual({ status: 'skipped', reason: 'MediaRecorder is unavailable' })
+  })
+
+  test('clip filenames follow the recorded mime type', () => {
+    expect(extensionForClip('video/webm;codecs=vp8')).toBe('webm')
+    expect(extensionForClip('video/webm')).toBe('webm')
+    expect(extensionForClip('video/mp4')).toBe('mp4')
+    expect(extensionForClip(undefined)).toBe('webm')
   })
 })
 

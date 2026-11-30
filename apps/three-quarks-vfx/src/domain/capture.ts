@@ -110,6 +110,12 @@ export function downloadDataUrl(url: string, filename: string) {
   anchor.remove()
 }
 
+export function extensionForClip(mimeType: string | undefined) {
+  const mime = (mimeType ?? '').toLowerCase()
+  if (mime.includes('mp4')) return 'mp4'
+  return 'webm'
+}
+
 export function preferredClipMime() {
   const Recorder = globalRecorder() as (ClipRecorderConstructor & { isTypeSupported?: (type: string) => boolean }) | undefined
   if (!Recorder || typeof Recorder.isTypeSupported !== 'function') return undefined
