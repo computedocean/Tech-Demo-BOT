@@ -164,6 +164,13 @@
       "url": "https://x.com/RoundtableSpace/status/2126620868013109740",
       "date": "2026-11-30",
       "app": "apps/langextract-grounding-lab"
+    },
+    {
+      "id": "2127416913332482111",
+      "title": "Repomix (yamadashy/repomix: pack a repository into an AI-friendly file, MIT)",
+      "url": "https://x.com/shmidtqq/status/2127416913332482111",
+      "date": "2026-11-30",
+      "app": "apps/repomix-pack-desk"
     }
   ],
   "skipped": [
