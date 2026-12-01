@@ -35,6 +35,7 @@ export type PackView = {
   suspiciousFiles: SuspiciousPackFile[]
   savings: TokenSavings | null
   compressError: string | null
+  stagedSignature: string
 }
 
 export type StagedFile = {

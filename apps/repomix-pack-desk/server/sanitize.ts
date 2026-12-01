@@ -94,6 +94,7 @@ export async function stageDroppedFiles(
     }
     normalized.push({ rel, content: file.content })
   }
+  assertNoPathPrefixCollision(normalized.map((file) => file.rel))
 
   const root = await mkdtemp(path.join(parent, 'repomix-pack-desk-'))
   const cleanup = () => removeTempDir(root)
@@ -122,6 +123,25 @@ export async function stageDroppedFiles(
     return { root: rootReal, cleanup }
   } catch (error) {
     await cleanup()
+    if (error instanceof DropRejected) throw error
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'EEXIST' || code === 'ENOTDIR' || code === 'EISDIR') {
+      throw new DropRejected('A dropped path cannot be both a file and a folder.')
+    }
     throw error
+  }
+}
+
+function assertNoPathPrefixCollision(paths: string[]): void {
+  const sorted = [...paths].sort()
+  for (let index = 0; index < sorted.length; index += 1) {
+    const parent = sorted[index] ?? ''
+    for (let next = index + 1; next < sorted.length; next += 1) {
+      const child = sorted[next] ?? ''
+      if (!child.startsWith(parent)) break
+      if (child.startsWith(`${parent}/`)) {
+        throw new DropRejected(`"${parent}" cannot be both a file and a folder.`)
+      }
+    }
   }
 }

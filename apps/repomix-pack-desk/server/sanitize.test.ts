@@ -71,6 +71,27 @@ describe('dropped-file sanitization and temp cleanup', () => {
       expect(packed.totalTokens).toBeGreaterThan(0)
       expect(Object.keys(packed.fileTokenCounts).sort()).toEqual(['README.md', 'src/note.ts'])
       expect(await readdir(parent)).toEqual([])
+      await expect(
+        packDropped(
+          [
+            { path: 'foo', content: 'a file' },
+            { path: 'foo/bar.txt', content: 'nested' },
+          ],
+          controls,
+          parent,
+        ),
+      ).rejects.toThrow(DropRejected)
+      await expect(
+        packDropped(
+          [
+            { path: 'bar/baz.txt', content: 'nested' },
+            { path: 'bar', content: 'a file' },
+          ],
+          controls,
+          parent,
+        ),
+      ).rejects.toThrow(/both a file and a folder/)
+      expect(await readdir(parent)).toEqual([])
       await expect(lstat(parent)).resolves.toBeTruthy()
     } finally {
       await rm(parent, { recursive: true, force: true })

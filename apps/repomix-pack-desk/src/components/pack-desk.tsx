@@ -12,6 +12,7 @@ import { downloadText } from '@/lib/download.ts'
 import { formatCount } from '@/lib/format.ts'
 import { precomputedView } from '@/lib/precomputed.ts'
 import { readDataTransfer, readFileList } from '@/lib/read-drop.ts'
+import { mergeStaged, stagedSignature } from '@/lib/staged.ts'
 import { buildFileTree } from '@/lib/tree.ts'
 import type { PackStyle, PackView, StagedFile, TokenSavings } from '@/lib/types.ts'
 
@@ -64,7 +65,8 @@ export function PackDesk() {
     style !== view.style ||
     include.trim() !== view.include ||
     ignore.trim() !== view.ignore ||
-    compress !== view.compressRequested
+    compress !== view.compressRequested ||
+    (source === 'drop' && stagedSignature(staged) !== view.stagedSignature)
 
   function showSample() {
     setSource('sample')
@@ -80,13 +82,15 @@ export function PackDesk() {
   async function addFiles(files: StagedFile[]) {
     if (files.length === 0) return
     setSource('drop')
-    setStaged((current) => [...current, ...files])
+    setStaged((current) => mergeStaged(current, files))
     setError(null)
   }
 
   async function pack() {
     setBusy(true)
     setError(null)
+    const packedFiles = staged
+    const packedSignature = source === 'drop' ? stagedSignature(packedFiles) : ''
     try {
       const response = await fetch('/api/pack', {
         method: 'POST',
@@ -97,7 +101,7 @@ export function PackDesk() {
           compress,
           include,
           ignore,
-          files: source === 'drop' ? staged : undefined,
+          files: source === 'drop' ? packedFiles : undefined,
         }),
       })
       const body: unknown = await response.json()
@@ -123,6 +127,7 @@ export function PackDesk() {
         skippedFiles: Array.isArray(record.skippedFiles) ? record.skippedFiles : [],
         suspiciousFiles: Array.isArray(record.suspiciousFiles) ? record.suspiciousFiles : [],
         fileCharCounts: record.fileCharCounts ?? {},
+        stagedSignature: packedSignature,
       })
     } catch {
       setError('The local pack endpoint could not be reached.')
@@ -252,7 +257,17 @@ export function PackDesk() {
               {staged.length > 0 ? (
                 <ul data-testid="staged-files" className="mt-3 max-h-28 space-y-1 overflow-auto font-mono text-xs">
                   {staged.map((file) => (
-                    <li key={`${file.path}-${file.content.length}`}>{file.path}</li>
+                    <li key={file.path} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{file.path}</span>
+                      <button
+                        type="button"
+                        className="shrink-0 text-muted-foreground underline-offset-2 hover:underline"
+                        data-testid="remove-staged"
+                        onClick={() => setStaged((current) => current.filter((item) => item.path !== file.path))}
+                      >
+                        Remove
+                      </button>
+                    </li>
                   ))}
                 </ul>
               ) : (

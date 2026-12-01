@@ -21,4 +21,5 @@ export const precomputedView: PackView = {
   suspiciousFiles: [],
   savings: null,
   compressError: null,
+  stagedSignature: '',
 }
