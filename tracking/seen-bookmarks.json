@@ -157,6 +157,13 @@
       "url": "https://x.com/0xCarrera/status/2126685074389159995",
       "date": "2026-11-28",
       "app": "apps/three-quarks-vfx"
+    },
+    {
+      "id": "2126620868013109740",
+      "title": "LangExtract (google/langextract: LLM structured extraction with source grounding)",
+      "url": "https://x.com/RoundtableSpace/status/2126620868013109740",
+      "date": "2026-11-30",
+      "app": "apps/langextract-grounding-lab"
     }
   ],
   "skipped": [
