@@ -1,0 +1,27 @@
+.board {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: #f6f1e7;
+  color: #241c14;
+}
+
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.lane {
+  background: #fffdf8;
+  border: 1px solid #e4d8c8;
+  border-radius: 12px;
+  padding: 0.75rem;
+}
+
+.pebble {
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  background: #efe4d2;
+  border-radius: 8px;
+}

@@ -1,0 +1,238 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/
+  components/
+    Lane.tsx
+    PebbleCard.tsx
+  lib/
+    counts.ts
+    labels.ts
+  App.tsx
+  main.tsx
+  styles.css
+package.json
+README.md
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/components/Lane.tsx">
+import { PebbleCard } from './PebbleCard.tsx'
+import type { Pebble } from '../lib/counts.ts'
+
+type LaneProps = {
+  title: string
+  pebbles: Pebble[]
+}
+
+export function Lane({ title, pebbles }: LaneProps) {
+  return (
+    <article className="lane">
+      <h2>
+        {title}
+        <span>{pebbles.length}</span>
+      </h2>
+      <ul>
+        {pebbles.map((pebble) => (
+          <li key={pebble.id}>
+            <PebbleCard pebble={pebble} />
+          </li>
+        ))}
+      </ul>
+    </article>
+  )
+}
+</file>
+
+<file path="src/components/PebbleCard.tsx">
+import type { Pebble } from '../lib/counts.ts'
+
+type PebbleCardProps = {
+  pebble: Pebble
+}
+
+export function PebbleCard({ pebble }: PebbleCardProps) {
+  return (
+    <p className="pebble" data-lane={pebble.lane}>
+      {pebble.text}
+    </p>
+  )
+}
+</file>
+
+<file path="src/lib/counts.ts">
+export type LaneId = 'hold' | 'shape' | 'send'
+
+export type Pebble = {
+  id: string
+  text: string
+  lane: LaneId
+}
+
+export function countReady(pebbles: Pebble[]): number {
+  return pebbles.filter((pebble) => pebble.lane === 'send').length
+}
+
+export function countByLane(pebbles: Pebble[]): Record<LaneId, number> {
+  return {
+    hold: pebbles.filter((pebble) => pebble.lane === 'hold').length,
+    shape: pebbles.filter((pebble) => pebble.lane === 'shape').length,
+    send: pebbles.filter((pebble) => pebble.lane === 'send').length,
+  }
+}
+</file>
+
+<file path="src/lib/labels.ts">
+import type { LaneId } from './counts.ts'
+
+const titles: Record<LaneId, string> = {
+  hold: 'Hold',
+  shape: 'Shape',
+  send: 'Send',
+}
+
+export function laneTitle(lane: LaneId): string {
+  return titles[lane]
+}
+</file>
+
+<file path="src/App.tsx">
+import { Lane } from './components/Lane.tsx'
+import { countReady, type Pebble } from './lib/counts.ts'
+import { laneTitle } from './lib/labels.ts'
+
+const pebbles: Pebble[] = [
+  { id: 'p-1', text: 'Sketch the harbor stamp', lane: 'hold' },
+  { id: 'p-2', text: 'Trim the dusk caption', lane: 'shape' },
+  { id: 'p-3', text: 'Send the glass note', lane: 'send' },
+]
+
+export function App() {
+  const ready = countReady(pebbles)
+  return (
+    <main className="board">
+      <header>
+        <h1>Pebble Board</h1>
+        <p>{ready} ready to send</p>
+      </header>
+      <section className="lanes">
+        <Lane title={laneTitle('hold')} pebbles={pebbles.filter((pebble) => pebble.lane === 'hold')} />
+        <Lane title={laneTitle('shape')} pebbles={pebbles.filter((pebble) => pebble.lane === 'shape')} />
+        <Lane title={laneTitle('send')} pebbles={pebbles.filter((pebble) => pebble.lane === 'send')} />
+      </section>
+    </main>
+  )
+}
+</file>
+
+<file path="src/main.tsx">
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { App } from './App.tsx'
+import './styles.css'
+
+const mount = document.querySelector('#pebble-root')
+if (!mount) {
+  throw new Error('Pebble Board could not find its mount node.')
+}
+
+createRoot(mount).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+</file>
+
+<file path="src/styles.css">
+.board {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: #f6f1e7;
+  color: #241c14;
+}
+
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.lane {
+  background: #fffdf8;
+  border: 1px solid #e4d8c8;
+  border-radius: 12px;
+  padding: 0.75rem;
+}
+
+.pebble {
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  background: #efe4d2;
+  border-radius: 8px;
+}
+</file>
+
+<file path="package.json">
+{
+  "name": "pebble-board",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Synthetic multi-file sample packed by the local desk. Not published."
+}
+</file>
+
+<file path="README.md">
+# Pebble Board
+
+Original synthetic sample for the pack desk. Pebble Board is a fictional desk that sorts short notes into three lanes. It is not a real product, not a third-party codebase, and not fetched from a remote repository.
+
+## Lanes
+
+- Hold — notes waiting for a look
+- Shape — notes being rewritten
+- Send — notes ready to leave the desk
+</file>
+
+</files>
