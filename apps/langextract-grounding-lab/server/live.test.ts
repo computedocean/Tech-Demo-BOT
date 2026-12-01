@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { handleExtractRequest, liveAdapterStatus } from './live.ts'
+import { handleExtractRequest, liveAdapterStatus, runChildJson } from './live.ts'
 
 const root = join(import.meta.dir, '..')
 const secret = 'test-secret-value'
@@ -46,6 +46,24 @@ describe('live adapter stays off without server keys', () => {
     )
     expect(result.json.ok).toBe(true)
     expect(JSON.stringify(result.json).includes(secret)).toBe(false)
+  })
+})
+
+describe('sidecar stdin', () => {
+  test('a child that exits before reading stdin does not raise EPIPE', async () => {
+    const crashes: unknown[] = []
+    const onUncaught = (error: unknown) => {
+      crashes.push(error)
+    }
+    process.on('uncaughtException', onUncaught)
+    try {
+      const result = await runChildJson(process.execPath, ['-e', 'process.exit(1)'], { text: 'Ada' })
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(result.ok).toBe(false)
+      expect(crashes).toEqual([])
+    } finally {
+      process.off('uncaughtException', onUncaught)
+    }
   })
 })
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { EntitySidebar } from '@/components/entity-sidebar.tsx'
@@ -7,7 +7,7 @@ import { PathBadge, SchemaPanel } from '@/components/schema-panel.tsx'
 import { SourcePane } from '@/components/source-pane.tsx'
 import { documentsToJsonl } from '@/domain/export.ts'
 import { postLiveExtract } from '@/domain/live-client.ts'
-import { resolveOffline, runLab } from '@/domain/run.ts'
+import { createRunGate, resolveOffline, runLab } from '@/domain/run.ts'
 import { SAMPLES, type Sample } from '@/domain/samples.ts'
 import { editableFromExamples, validateSchema } from '@/domain/schema.ts'
 import type { AnnotatedDocument, EditableSchema } from '@/domain/types.ts'
@@ -26,6 +26,7 @@ export default function App() {
     document: AnnotatedDocument | null
     notice: string
   } | null>(null)
+  const runGate = useRef(createRunGate())
 
   const sample = SAMPLES.find((item) => item.id === sampleId) ?? null
   const issues = useMemo(() => validateSchema(schema), [schema])
@@ -41,6 +42,7 @@ export default function App() {
       : (live?.notice ?? offline.notice)
 
   function selectSample(next: Sample) {
+    runGate.current.cancel()
     setSampleId(next.id)
     setText(next.text)
     setSchema(editableFromExamples(next.prompt_description, next.examples))
@@ -51,6 +53,7 @@ export default function App() {
   }
 
   async function run() {
+    const stillCurrent = runGate.current.start()
     const result = await runLab({
       text,
       schema,
@@ -58,6 +61,7 @@ export default function App() {
       preferLive: liveEnabled,
       postLive: liveEnabled ? postLiveExtract : undefined,
     })
+    if (!stillCurrent()) return
     if (!liveEnabled || !result.liveAttempted) {
       setLiveState(null)
       setSelected(0)
@@ -107,7 +111,10 @@ export default function App() {
           liveEnabled={liveEnabled}
           onSelectSample={selectSample}
           onChange={setSchema}
-          onLiveEnabled={setLiveEnabled}
+          onLiveEnabled={(enabled) => {
+            if (!enabled) runGate.current.cancel()
+            setLiveEnabled(enabled)
+          }}
           onRun={() => {
             void run()
           }}

@@ -22,6 +22,12 @@ DEFAULT_MODEL_ID = "gemini-3.5-flash"
 
 
 def main() -> int:
+    # Drain stdin before any early exit so the parent write does not hit EPIPE.
+    try:
+        payload = json.load(sys.stdin)
+    except Exception:
+        payload = None
+
     key = (os.environ.get("GEMINI_API_KEY") or "").strip() or (
         os.environ.get("LANGEXTRACT_API_KEY") or ""
     ).strip()
@@ -43,7 +49,8 @@ def main() -> int:
         return 3
 
     try:
-        payload = json.load(sys.stdin)
+        if not isinstance(payload, dict):
+            raise ValueError("missing request")
         examples = []
         for example in payload["examples"]:
             extractions = []

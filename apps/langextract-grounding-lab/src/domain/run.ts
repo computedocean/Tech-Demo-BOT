@@ -12,6 +12,21 @@ export type OfflineResolution = {
   notice: string
 }
 
+/** Invalidates an older in-flight run when a newer one starts or the user cancels. */
+export function createRunGate() {
+  let current = 0
+  return {
+    start(): () => boolean {
+      current += 1
+      const id = current
+      return () => id === current
+    },
+    cancel(): void {
+      current += 1
+    },
+  }
+}
+
 export type LivePoster = (payload: {
   text: string
   prompt_description: string

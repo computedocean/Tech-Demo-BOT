@@ -3,7 +3,7 @@ import { alignOffline } from './align.ts'
 import { documentsToJsonl } from './export.ts'
 import { isHighlightable, sourceSegments } from './highlight.ts'
 import { normalizeAnnotatedDocument } from './normalize.ts'
-import { resolveOffline, runLab } from './run.ts'
+import { createRunGate, resolveOffline, runLab } from './run.ts'
 import { SAMPLES } from './samples.ts'
 import { compileSchema, editableFromExamples, examplesMatch, validateSchema } from './schema.ts'
 import type { AnnotatedDocument, ExampleData } from './types.ts'
@@ -210,6 +210,18 @@ describe('JSONL export', () => {
       if (!interval || interval.start_pos === null || interval.end_pos === null) continue
       expect(fixture.text.slice(interval.start_pos, interval.end_pos)).toBe(extraction.extraction_text)
     }
+  })
+})
+
+describe('live run ordering', () => {
+  test('a newer run invalidates an older in-flight result', () => {
+    const gate = createRunGate()
+    const first = gate.start()
+    const second = gate.start()
+    expect(first()).toBe(false)
+    expect(second()).toBe(true)
+    gate.cancel()
+    expect(second()).toBe(false)
   })
 })
 

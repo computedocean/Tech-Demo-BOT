@@ -45,10 +45,19 @@ function isPayload(body: unknown): body is { text: string; prompt_description: s
 
 export function runPythonSidecar(payload: unknown): Promise<{ ok: true; document: unknown } | { ok: false; error: string }> {
   const script = fileURLToPath(new URL('./sidecar.py', import.meta.url))
+  return runChildJson('python3', [script], payload)
+}
+
+/** Spawn a JSON-in/JSON-out process. Stdin errors, including EPIPE, stay inside this promise. */
+export function runChildJson(
+  command: string,
+  args: string[],
+  payload: unknown,
+): Promise<{ ok: true; document: unknown } | { ok: false; error: string }> {
   return new Promise((resolve) => {
     let child: ReturnType<typeof spawn>
     try {
-      child = spawn('python3', [script], { stdio: ['pipe', 'pipe', 'pipe'] })
+      child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] })
     } catch {
       resolve({ ok: false, error: 'Python 3 is not available. Staying offline.' })
       return
@@ -78,6 +87,10 @@ export function runPythonSidecar(payload: unknown): Promise<{ ok: true; document
 
     stdoutStream.on('data', (chunk: Buffer) => stdout.push(chunk))
     stderrStream.on('data', (chunk: Buffer) => stderr.push(chunk))
+    stdoutStream.on('error', () => {})
+    stderrStream.on('error', () => {})
+    // The sidecar can exit before it reads stdin. Swallow EPIPE so it cannot crash the dev server.
+    stdinStream.on('error', () => {})
     child.on('error', () => {
       clearTimeout(timer)
       finish({ ok: false, error: 'Python 3 is not available. Staying offline.' })
@@ -98,7 +111,11 @@ export function runPythonSidecar(payload: unknown): Promise<{ ok: true; document
       }
     })
 
-    stdinStream.write(JSON.stringify(payload))
-    stdinStream.end()
+    try {
+      stdinStream.write(JSON.stringify(payload))
+      stdinStream.end()
+    } catch {
+      // The close or error handler reports the sidecar failure.
+    }
   })
 }
