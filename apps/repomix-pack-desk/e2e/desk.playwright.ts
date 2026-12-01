@@ -1,0 +1,20 @@
+import { expect, test } from '@playwright/test'
+
+test('shows the precomputed sample tree, token counts, and packed preview', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Pack desk' })).toBeVisible()
+  await expect(page.getByTestId('mode-badge')).toHaveText('Offline / local')
+  await expect(page.getByTestId('result-label')).toHaveText('Precomputed sample · XML · uncompressed')
+  await expect(page.getByTestId('token-total')).toHaveText('1,652')
+  await expect(page.getByTestId('file-total')).toHaveText('9')
+  await expect(page.getByTestId('file-tree').locator('[data-path="src/App.tsx"]')).toContainText('297')
+  await expect(page.getByTestId('file-tree').locator('[data-path="src/lib/counts.ts"]')).toContainText('170')
+  await expect(page.getByTestId('packed-preview')).toContainText('Pebble Board')
+  await expect(page.getByTestId('packed-preview')).toContainText('src/App.tsx')
+  await expect(page.getByTestId('footer')).toContainText('not affiliated with Repomix or repomix.com')
+  await expect(page.getByTestId('footer')).toContainText('not a clone of the official web UI')
+  await expect(page.getByTestId('footer')).toContainText('does not fetch remote repositories')
+  await expect(page.getByTestId('footer')).toContainText('MIT')
+  await expect(page.getByTestId('compress-note')).toContainText('experimental Tree-sitter')
+  await page.screenshot({ path: 'docs/screenshot.png' })
+})

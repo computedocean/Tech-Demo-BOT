@@ -1,0 +1,31 @@
+{
+  "style": "xml",
+  "compress": false,
+  "encoding": "o200k_base",
+  "filename": "repomix-output.xml",
+  "totalFiles": 9,
+  "totalCharacters": 5898,
+  "totalTokens": 1652,
+  "fileCharCounts": {
+    "src/components/Lane.tsx": 505,
+    "src/components/PebbleCard.tsx": 247,
+    "src/lib/counts.ts": 541,
+    "src/lib/labels.ts": 210,
+    "src/App.tsx": 946,
+    "src/main.tsx": 342,
+    "src/styles.css": 399,
+    "package.json": 158,
+    "README.md": 346
+  },
+  "fileTokenCounts": {
+    "src/components/Lane.tsx": 153,
+    "src/components/PebbleCard.tsx": 80,
+    "src/lib/counts.ts": 170,
+    "src/lib/labels.ts": 61,
+    "src/App.tsx": 297,
+    "src/main.tsx": 90,
+    "src/styles.css": 165,
+    "package.json": 47,
+    "README.md": 79
+  }
+}
