@@ -178,6 +178,13 @@
       "url": "https://x.com/choopyplug1/status/2122098298295054387",
       "date": "2026-11-15",
       "app": "apps/depth-anything-tilt"
+    },
+    {
+      "id": "2127740716407243157",
+      "title": "A2A (Agent2Agent protocol, a2aproject/A2A, Apache-2.0)",
+      "url": "https://x.com/rvaniaaaa/status/2127740716407243157",
+      "date": "2026-12-02",
+      "app": "apps/a2a-relay-desk"
     }
   ],
   "skipped": [
