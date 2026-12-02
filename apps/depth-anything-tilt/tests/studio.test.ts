@@ -12,7 +12,7 @@ import {
   MAX_UPLOAD_EDGE,
   validateUpload,
 } from "../src/lib/heuristic.ts"
-import { fitWithinEdge, readImageSize } from "../src/lib/image-size.ts"
+import { fitWithinEdge, readImageSize, readOrientedImageSize } from "../src/lib/image-size.ts"
 import { isCurrentPictureRequest, openPictureRequest } from "../src/lib/picture-request.ts"
 import {
   FIXTURE_LABEL,
@@ -218,6 +218,20 @@ describe("local depth approximation", () => {
       0xff, 0xd9,
     )
     expect(readImageSize(jpeg)).toEqual({ width: 640, height: 400 })
+    expect(readOrientedImageSize(jpeg)).toEqual({ width: 640, height: 400 })
+    expect(readOrientedImageSize(jpegWithOrientation(640, 400, 6, "II"))).toEqual({
+      width: 400,
+      height: 640,
+    })
+    expect(readOrientedImageSize(jpegWithOrientation(640, 400, 8, "MM"))).toEqual({
+      width: 400,
+      height: 640,
+    })
+    expect(readOrientedImageSize(jpegWithOrientation(640, 400, 3, "II"))).toEqual({
+      width: 640,
+      height: 400,
+    })
+    expect(fitWithinEdge(3000, 4000, MAX_UPLOAD_EDGE)).toEqual({ width: 720, height: 960 })
     expect(fitWithinEdge(2000, 1000, MAX_UPLOAD_EDGE)).toEqual({ width: 960, height: 480 })
     expect(fitWithinEdge(320, 180, MAX_UPLOAD_EDGE)).toEqual({ width: 320, height: 180 })
 
@@ -242,11 +256,12 @@ describe("local depth approximation", () => {
     expect(() => assertDecodeBudget(1, 1)).toThrow(/cannot be decoded locally/)
 
     const loader = readFileSync(join(root, "src/lib/load-scene.ts"), "utf8")
-    const headerCheck = loader.indexOf("readImageSize")
+    const headerCheck = loader.indexOf("readOrientedImageSize")
     const decodeCall = loader.indexOf("createImageBitmap(file")
     expect(headerCheck).toBeGreaterThan(-1)
     expect(decodeCall).toBeGreaterThan(headerCheck)
     expect(loader).toContain("assertDecodeBudget(header.width, header.height)")
+    expect(loader).toContain('imageOrientation: "from-image"')
     expect(loader).toContain("resizeWidth: fitted.width")
   })
 })
@@ -337,6 +352,61 @@ describe("offline client", () => {
     }
   })
 })
+
+function jpegWithOrientation(
+  width: number,
+  height: number,
+  orientation: number,
+  endian: "II" | "MM",
+): Uint8Array {
+  const little = endian === "II"
+  const tiff = new Uint8Array(26)
+  tiff[0] = endian.charCodeAt(0)
+  tiff[1] = endian.charCodeAt(1)
+  if (little) tiff[2] = 42
+  else tiff[3] = 42
+  if (little) tiff[4] = 8
+  else tiff[7] = 8
+  if (little) tiff[8] = 1
+  else tiff[9] = 1
+  const entry = 10
+  if (little) {
+    tiff[entry] = 0x12
+    tiff[entry + 1] = 0x01
+    tiff[entry + 2] = 3
+    tiff[entry + 4] = 1
+    tiff[entry + 8] = orientation
+  } else {
+    tiff[entry] = 0x01
+    tiff[entry + 1] = 0x12
+    tiff[entry + 3] = 3
+    tiff[entry + 7] = 1
+    tiff[entry + 9] = orientation
+  }
+  const payload = new Uint8Array(6 + tiff.length)
+  payload.set([0x45, 0x78, 0x69, 0x66, 0x00, 0x00])
+  payload.set(tiff, 6)
+  const segment = new Uint8Array(4 + payload.length)
+  segment[0] = 0xff
+  segment[1] = 0xe1
+  segment[2] = (payload.length + 2) >> 8
+  segment[3] = (payload.length + 2) & 0xff
+  segment.set(payload, 4)
+  const sof = Uint8Array.of(
+    0xff, 0xc0, 0x00, 0x0b, 0x08,
+    (height >> 8) & 0xff, height & 0xff,
+    (width >> 8) & 0xff, width & 0xff,
+    0x01, 0x01, 0x11, 0x00,
+  )
+  const out = new Uint8Array(2 + segment.length + sof.length + 2)
+  out[0] = 0xff
+  out[1] = 0xd8
+  out.set(segment, 2)
+  out.set(sof, 2 + segment.length)
+  out[out.length - 2] = 0xff
+  out[out.length - 1] = 0xd9
+  return out
+}
 
 function isTextSource(file: string): boolean {
   return /\.(ts|tsx|css|html|svg|txt|md|json)$/.test(file)

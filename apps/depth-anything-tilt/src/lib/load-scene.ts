@@ -7,7 +7,7 @@ import {
   UploadRejected,
   validateUpload,
 } from "./heuristic.ts"
-import { fitWithinEdge, readImageSize } from "./image-size.ts"
+import { fitWithinEdge, readOrientedImageSize } from "./image-size.ts"
 import { FIXTURE_LABEL, type SceneDefinition } from "./scenes.ts"
 
 export type PictureKind = "fixture" | "upload"
@@ -81,7 +81,7 @@ export async function loadFixture(scene: SceneDefinition): Promise<LoadedPicture
 
 export async function loadUpload(file: File): Promise<LoadedPicture> {
   validateUpload(file)
-  const header = readImageSize(new Uint8Array(await file.arrayBuffer()))
+  const header = readOrientedImageSize(new Uint8Array(await file.arrayBuffer()))
   if (!header) {
     throw new UploadRejected("Could not read that image. The current scene stays loaded.")
   }
@@ -90,6 +90,7 @@ export async function loadUpload(file: File): Promise<LoadedPicture> {
   let decoded: { width: number; height: number; rgba: Uint8ClampedArray }
   try {
     const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
       resizeWidth: fitted.width,
       resizeHeight: fitted.height,
       resizeQuality: "medium",
