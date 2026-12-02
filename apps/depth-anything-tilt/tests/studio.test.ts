@@ -1,0 +1,281 @@
+import { describe, expect, test } from "bun:test"
+import { readdirSync, readFileSync, statSync } from "node:fs"
+import { join, relative } from "node:path"
+import { spawnSync } from "node:child_process"
+import { ALLOWED_PAGE_URLS, assertBundledAssetUrl } from "../src/lib/assets.ts"
+import { colorizeDepth, PALETTES, samplePalette } from "../src/lib/colormaps.ts"
+import { compositeCompare, describeCompare } from "../src/lib/compare.ts"
+import {
+  estimateDepth,
+  LOCAL_APPROXIMATION_LABEL,
+  validateUpload,
+} from "../src/lib/heuristic.ts"
+import {
+  FIXTURE_LABEL,
+  renderScene,
+  SCENE_CATALOG,
+  SCENE_HEIGHT,
+  SCENE_WIDTH,
+} from "../src/lib/scenes.ts"
+import { DEFAULT_VIEW_CONFIG, updateViewConfig } from "../src/lib/view-config.ts"
+import { decodePng } from "../scripts/png.ts"
+
+const root = join(import.meta.dir, "..")
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
+describe("bundled scenes", () => {
+  test("ships 3 to 4 original scenes with matching scalar depth", () => {
+    expect(SCENE_CATALOG.length).toBeGreaterThanOrEqual(3)
+    expect(SCENE_CATALOG.length).toBeLessThanOrEqual(4)
+    const ids = new Set<string>()
+    for (const scene of SCENE_CATALOG) {
+      expect(ids.has(scene.id)).toBe(false)
+      ids.add(scene.id)
+      expect(scene.rgbUrl).toMatch(/^\/scenes\/[a-z0-9-]+\.png$/)
+      expect(scene.depthUrl).toMatch(/^\/scenes\/[a-z0-9-]+-depth\.png$/)
+      expect(scene.rgbUrl).not.toBe(scene.depthUrl)
+      assertBundledAssetUrl(scene.rgbUrl)
+      assertBundledAssetUrl(scene.depthUrl)
+
+      const rendered = renderScene(scene.id)
+      expect(rendered.width).toBe(SCENE_WIDTH)
+      expect(rendered.height).toBe(SCENE_HEIGHT)
+      expect(rendered.rgb.length).toBe(SCENE_WIDTH * SCENE_HEIGHT * 3)
+      expect(rendered.depth.length).toBe(SCENE_WIDTH * SCENE_HEIGHT)
+
+      const color = decodePng(readFileSync(join(root, "public", scene.rgbUrl)))
+      const depth = decodePng(readFileSync(join(root, "public", scene.depthUrl)))
+      expect(color.channels).toBe(3)
+      expect(depth.channels).toBe(1)
+      expect(color.width).toBe(depth.width)
+      expect(color.height).toBe(depth.height)
+      expect(color.width).toBe(rendered.width)
+      expect(color.height).toBe(rendered.height)
+      expect(sameBytes(color.data, rendered.rgb)).toBe(true)
+      expect(sameBytes(depth.data, rendered.depth)).toBe(true)
+      expect(new Set(depth.data).size).toBeGreaterThan(4)
+      expect(FIXTURE_LABEL.toLowerCase()).toContain("precomputed fixture")
+      expect(FIXTURE_LABEL).toContain("not an official Depth Anything V2 output")
+    }
+  })
+})
+
+describe("colormaps and compare", () => {
+  test("grayscale, Spectral_r, inferno, and turbo colorize a ramp", () => {
+    const depth = Float32Array.from([0, 0.25, 0.5, 0.75, 1])
+    for (const palette of PALETTES) {
+      const image = colorizeDepth(depth, depth.length, 1, palette)
+      expect(image.length).toBe(depth.length * 4)
+      expect(image[3]).toBe(255)
+    }
+    const gray = colorizeDepth(depth, depth.length, 1, "grayscale")
+    expect(gray[0]).toBe(gray[1])
+    expect(gray[1]).toBe(gray[2])
+    expect(gray[0]).toBe(0)
+    expect(gray[16]).toBe(255)
+
+    const low = samplePalette("spectral_r", 0)
+    const high = samplePalette("spectral_r", 1)
+    expect(low[2]).toBeGreaterThan(low[0])
+    expect(high[0]).toBeGreaterThan(high[2])
+
+    const infernoLow = samplePalette("inferno", 0)
+    const infernoHigh = samplePalette("inferno", 1)
+    const sum = (rgb: [number, number, number]) => rgb[0] + rgb[1] + rgb[2]
+    expect(sum(infernoLow)).toBeLessThan(40)
+    expect(infernoHigh[0]).toBeGreaterThan(200)
+    expect(infernoHigh[1]).toBeGreaterThan(180)
+
+    const turboLow = samplePalette("turbo", 0)
+    const turboHigh = samplePalette("turbo", 1)
+    expect(turboLow[2]).toBeGreaterThan(turboLow[0])
+    expect(turboHigh[0]).toBeGreaterThan(turboHigh[2])
+  })
+
+  test("split wipe and side-by-side layouts", () => {
+    const width = 4
+    const height = 1
+    const rgba = Uint8ClampedArray.from([
+      255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255,
+    ])
+    const depthColor = Uint8ClampedArray.from([
+      0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255,
+    ])
+    const splitLayout = describeCompare("split", width, height, 0.5)
+    expect(splitLayout.outputWidth).toBe(width)
+    const split = compositeCompare(rgba, depthColor, width, height, "split", 0.5)
+    expect(split.width).toBe(splitLayout.outputWidth)
+    expect(split.pixels[0]).toBe(255)
+    expect(split.pixels[2]).toBe(0)
+    expect(split.pixels[8]).toBe(0)
+    expect(split.pixels[10]).toBe(255)
+
+    const sideLayout = describeCompare("side-by-side", width, height, 0.5)
+    expect(sideLayout.outputWidth).toBe(width * 2)
+    const side = compositeCompare(rgba, depthColor, width, height, "side-by-side", 0.5)
+    expect(side.width).toBe(width * 2)
+    expect(side.height).toBe(height)
+    expect(side.pixels[0]).toBe(255)
+    expect(side.pixels[16]).toBe(0)
+    expect(side.pixels[18]).toBe(255)
+  })
+})
+
+describe("view config", () => {
+  test("updates strength, focus plane, and subdivisions without mutating the previous config", () => {
+    const next = updateViewConfig(DEFAULT_VIEW_CONFIG, {
+      displacementStrength: 0.9,
+      focusPlane: 0.2,
+      subdivisions: 32,
+      wireframe: true,
+    })
+    expect(next.displacementStrength).toBe(0.9)
+    expect(next.focusPlane).toBe(0.2)
+    expect(next.subdivisions).toBe(32)
+    expect(next.wireframe).toBe(true)
+    expect(DEFAULT_VIEW_CONFIG.displacementStrength).toBe(0.7)
+    expect(DEFAULT_VIEW_CONFIG.focusPlane).toBe(0.42)
+    expect(DEFAULT_VIEW_CONFIG.subdivisions).toBe(56)
+    expect(DEFAULT_VIEW_CONFIG.wireframe).toBe(false)
+
+    const clamped = updateViewConfig(next, {
+      displacementStrength: 4,
+      focusPlane: -1,
+      subdivisions: 3,
+    })
+    expect(clamped.displacementStrength).toBe(1.4)
+    expect(clamped.focusPlane).toBe(0)
+    expect(clamped.subdivisions).toBe(8)
+  })
+})
+
+describe("local depth approximation", () => {
+  test("returns a same-sized map and does not touch the network", () => {
+    const width = 8
+    const height = 8
+    const rgba = new Uint8ClampedArray(width * height * 4)
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const offset = (y * width + x) * 4
+        const value = y > 4 ? 255 : 10
+        rgba[offset] = value
+        rgba[offset + 1] = value
+        rgba[offset + 2] = value
+        rgba[offset + 3] = 255
+      }
+    }
+    let fetched = false
+    const original = globalThis.fetch
+    globalThis.fetch = (() => {
+      fetched = true
+      throw new Error("network")
+    }) as typeof fetch
+    try {
+      const depth = estimateDepth(rgba, width, height)
+      expect(fetched).toBe(false)
+      expect(depth).toBeInstanceOf(Float32Array)
+      expect(depth.length).toBe(width * height)
+      let top = 0
+      let bottom = 0
+      for (let x = 0; x < width; x++) {
+        top += depth[x] ?? 0
+        bottom += depth[(height - 1) * width + x] ?? 0
+      }
+      expect(bottom / width).toBeGreaterThan(top / width)
+      for (const value of depth) {
+        expect(value).toBeGreaterThanOrEqual(0)
+        expect(value).toBeLessThanOrEqual(1)
+      }
+    } finally {
+      globalThis.fetch = original
+    }
+    expect(LOCAL_APPROXIMATION_LABEL).toContain("Local approximation")
+    expect(LOCAL_APPROXIMATION_LABEL).toContain("not Depth Anything V2")
+    expect(() => validateUpload({ size: 2_000_000, type: "image/png" })).toThrow(/1\.5 MB/)
+    expect(() => estimateDepth(rgba, width, height - 1)).toThrow()
+  })
+})
+
+describe("offline client", () => {
+  test("source has no secrets, VITE keys, model fetches, or remote images", () => {
+    const files = walk(join(root, "src"))
+      .concat([join(root, "index.html"), ...walk(join(root, "public"))])
+      .filter(isTextSource)
+    const banned = [
+      /VITE_/,
+      /import\.meta\.env/,
+      /process\.env/,
+      /huggingface/i,
+      /onnxruntime/i,
+      /\.onnx\b/i,
+      /\.pth\b/,
+      /depth_anything_v2/i,
+      /api[_-]?key/i,
+      /parallax/i,
+    ]
+    for (const file of files) {
+      const text = readFileSync(file, "utf8")
+      for (const pattern of banned) {
+        expect(pattern.test(text), `${relative(root, file)} matches ${pattern}`).toBe(false)
+      }
+      const urls = text.match(/https?:\/\/[^\s"'`)>]+/g) ?? []
+      for (const url of urls) {
+        const trimmed = url.replace(/[.,]$/, "")
+        if (trimmed === "http://www.w3.org/2000/svg") continue
+        expect(ALLOWED_PAGE_URLS as readonly string[]).toContain(trimmed)
+      }
+    }
+    const fetches = walk(join(root, "src")).filter((file) =>
+      readFileSync(file, "utf8").includes("fetch("),
+    )
+    expect(fetches.map((file) => relative(root, file))).toEqual(["src/lib/load-scene.ts"])
+    const loader = readFileSync(join(root, "src/lib/load-scene.ts"), "utf8")
+    expect(loader).toContain("assertBundledAssetUrl(url)")
+    expect(loader).toContain("fetch(url)")
+    expect(loader).toContain("LOCAL_APPROXIMATION_LABEL")
+    expect(() => assertBundledAssetUrl("https://example.com/photo.png")).toThrow()
+    const studio = readFileSync(join(root, "src/components/studio.tsx"), "utf8")
+    expect(studio).toContain("picture.label")
+    expect(studio).toContain("Local approximation")
+  })
+
+  test("the production bundle does not ship keys or model checkpoints", () => {
+    const built = spawnSync("bun", ["run", "build"], {
+      cwd: root,
+      encoding: "utf8",
+    })
+    expect(built.status, built.stderr || built.stdout).toBe(0)
+    const distFiles = walk(join(root, "dist")).filter((file) =>
+      /\.(js|css|html|svg)$/.test(file),
+    )
+    expect(distFiles.length).toBeGreaterThan(0)
+    const banned = [/VITE_[A-Z0-9_]*KEY/, /VITE_[A-Z0-9_]*TOKEN/, /VITE_[A-Z0-9_]*SECRET/, /huggingface/i, /onnxruntime/i, /\.onnx\b/i, /\.pth\b/, /depth_anything_v2/i]
+    for (const file of distFiles) {
+      const text = readFileSync(file, "utf8")
+      for (const pattern of banned) {
+        expect(pattern.test(text), `${relative(root, file)} matches ${pattern}`).toBe(false)
+      }
+    }
+  })
+})
+
+function isTextSource(file: string): boolean {
+  return /\.(ts|tsx|css|html|svg|txt|md|json)$/.test(file)
+}
+
+function walk(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir)) {
+    if (entry === "node_modules" || entry === "dist") continue
+    const path = join(dir, entry)
+    const stat = statSync(path)
+    if (stat.isDirectory()) out.push(...walk(path))
+    else out.push(path)
+  }
+  return out
+}
