@@ -171,6 +171,13 @@
       "url": "https://x.com/shmidtqq/status/2127416913332482111",
       "date": "2026-11-30",
       "app": "apps/repomix-pack-desk"
+    },
+    {
+      "id": "2122098298295054387",
+      "title": "Depth Anything V2 (monocular depth estimation foundation model, Apache-2.0)",
+      "url": "https://x.com/choopyplug1/status/2122098298295054387",
+      "date": "2026-11-15",
+      "app": "apps/depth-anything-tilt"
     }
   ],
   "skipped": [
