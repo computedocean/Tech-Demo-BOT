@@ -6,10 +6,14 @@ import { ALLOWED_PAGE_URLS, assertBundledAssetUrl } from "../src/lib/assets.ts"
 import { colorizeDepth, PALETTES, samplePalette } from "../src/lib/colormaps.ts"
 import { compositeCompare, describeCompare } from "../src/lib/compare.ts"
 import {
+  assertDecodeBudget,
   estimateDepth,
   LOCAL_APPROXIMATION_LABEL,
+  MAX_UPLOAD_EDGE,
   validateUpload,
 } from "../src/lib/heuristic.ts"
+import { fitWithinEdge, readImageSize } from "../src/lib/image-size.ts"
+import { isCurrentPictureRequest, openPictureRequest } from "../src/lib/picture-request.ts"
 import {
   FIXTURE_LABEL,
   renderScene,
@@ -198,6 +202,76 @@ describe("local depth approximation", () => {
     expect(LOCAL_APPROXIMATION_LABEL).toContain("not Depth Anything V2")
     expect(() => validateUpload({ size: 2_000_000, type: "image/png" })).toThrow(/1\.5 MB/)
     expect(() => estimateDepth(rgba, width, height - 1)).toThrow()
+  })
+
+  test("reads canvas size from headers and rejects a huge canvas before decode", () => {
+    const fixture = readFileSync(join(root, "public/scenes/lantern-terrace.png"))
+    expect(readImageSize(fixture)).toEqual({ width: SCENE_WIDTH, height: SCENE_HEIGHT })
+    assertDecodeBudget(SCENE_WIDTH, SCENE_HEIGHT)
+
+    const jpeg = Uint8Array.of(
+      0xff, 0xd8,
+      0xff, 0xe0, 0x00, 0x04, 0x00, 0x00,
+      0xff, 0xc0, 0x00, 0x0b, 0x08,
+      0x01, 0x90, 0x02, 0x80,
+      0x01, 0x01, 0x11, 0x00,
+      0xff, 0xd9,
+    )
+    expect(readImageSize(jpeg)).toEqual({ width: 640, height: 400 })
+    expect(fitWithinEdge(2000, 1000, MAX_UPLOAD_EDGE)).toEqual({ width: 960, height: 480 })
+    expect(fitWithinEdge(320, 180, MAX_UPLOAD_EDGE)).toEqual({ width: 320, height: 180 })
+
+    const webp = new Uint8Array(30)
+    webp.set([0x52, 0x49, 0x46, 0x46], 0)
+    webp.set([0x57, 0x45, 0x42, 0x50], 8)
+    webp.set([0x56, 0x50, 0x38, 0x58], 12)
+    webp[24] = 0x07
+    webp[25] = 0x00
+    webp[26] = 0x00
+    webp[27] = 0x03
+    expect(readImageSize(webp)).toEqual({ width: 8, height: 4 })
+
+    const huge = new Uint8Array(24)
+    huge.set(fixture.subarray(0, 16))
+    const view = new DataView(huge.buffer)
+    view.setUint32(16, 20_000)
+    view.setUint32(20, 20_000)
+    expect(readImageSize(huge)).toEqual({ width: 20_000, height: 20_000 })
+    expect(() => assertDecodeBudget(20_000, 20_000)).toThrow(/cannot be decoded locally/)
+    expect(() => assertDecodeBudget(8_000, 8_000)).toThrow(/cannot be decoded locally/)
+    expect(() => assertDecodeBudget(1, 1)).toThrow(/cannot be decoded locally/)
+
+    const loader = readFileSync(join(root, "src/lib/load-scene.ts"), "utf8")
+    const headerCheck = loader.indexOf("readImageSize")
+    const decodeCall = loader.indexOf("createImageBitmap(file")
+    expect(headerCheck).toBeGreaterThan(-1)
+    expect(decodeCall).toBeGreaterThan(headerCheck)
+    expect(loader).toContain("assertDecodeBudget(header.width, header.height)")
+    expect(loader).toContain("resizeWidth: fitted.width")
+  })
+})
+
+describe("picture requests", () => {
+  test("only the latest scene or upload request may replace the picture", () => {
+    const gate = { current: 0 }
+    const initial = openPictureRequest(gate)
+    const firstPick = openPictureRequest(gate)
+    const laterPick = openPictureRequest(gate)
+    expect(isCurrentPictureRequest(gate, initial)).toBe(false)
+    expect(isCurrentPictureRequest(gate, firstPick)).toBe(false)
+    expect(isCurrentPictureRequest(gate, laterPick)).toBe(true)
+
+    const studio = readFileSync(join(root, "src/components/studio.tsx"), "utf8")
+    expect(studio).toContain("openPictureRequest(requests.current)")
+    expect(studio).toContain("isCurrentPictureRequest(requests.current, requestId)")
+    const selectStart = studio.indexOf("async function selectScene")
+    const uploadStart = studio.indexOf("async function onUpload")
+    expect(studio.indexOf("setPicture(next)", selectStart)).toBeGreaterThan(
+      studio.indexOf("isCurrentPictureRequest", selectStart),
+    )
+    expect(studio.indexOf("setPicture(next)", uploadStart)).toBeGreaterThan(
+      studio.indexOf("isCurrentPictureRequest", uploadStart),
+    )
   })
 })
 

@@ -13,6 +13,7 @@ import { MeshView } from "@/components/mesh-view.tsx"
 import type { PaletteId } from "@/lib/colormaps.ts"
 import type { CompareMode } from "@/lib/compare.ts"
 import { loadFixture, loadUpload, type LoadedPicture } from "@/lib/load-scene.ts"
+import { isCurrentPictureRequest, openPictureRequest } from "@/lib/picture-request.ts"
 import { SCENE_CATALOG, sceneById } from "@/lib/scenes.ts"
 import {
   DEFAULT_VIEW_CONFIG,
@@ -30,30 +31,35 @@ export function Studio() {
   const [wipe, setWipe] = useState(0.52)
   const [config, setConfig] = useState<ViewConfig>(DEFAULT_VIEW_CONFIG)
   const fileRef = useRef<HTMLInputElement>(null)
+  const requests = useRef({ current: 0 })
 
   useEffect(() => {
-    let cancelled = false
+    const gate = requests.current
+    const requestId = openPictureRequest(gate)
     loadFixture(SCENE_CATALOG[0])
       .then((next) => {
-        if (!cancelled) setPicture(next)
+        if (isCurrentPictureRequest(gate, requestId)) setPicture(next)
       })
       .catch((reason: unknown) => {
-        if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : "Could not read the bundled scene.")
-        }
+        if (!isCurrentPictureRequest(gate, requestId)) return
+        setError(reason instanceof Error ? reason.message : "Could not read the bundled scene.")
       })
     return () => {
-      cancelled = true
+      if (isCurrentPictureRequest(gate, requestId)) openPictureRequest(gate)
     }
   }, [])
 
   async function selectScene(id: (typeof SCENE_CATALOG)[number]["id"]) {
     const scene = sceneById(id)
     if (!scene) return
+    const requestId = openPictureRequest(requests.current)
     setError(null)
     try {
-      setPicture(await loadFixture(scene))
+      const next = await loadFixture(scene)
+      if (!isCurrentPictureRequest(requests.current, requestId)) return
+      setPicture(next)
     } catch (reason) {
+      if (!isCurrentPictureRequest(requests.current, requestId)) return
       setError(reason instanceof Error ? reason.message : "Could not switch scenes.")
     }
   }
@@ -62,11 +68,14 @@ export function Studio() {
     const file = event.target.files?.[0]
     event.target.value = ""
     if (!file) return
+    const requestId = openPictureRequest(requests.current)
     try {
       const next = await loadUpload(file)
+      if (!isCurrentPictureRequest(requests.current, requestId)) return
       setPicture(next)
       setError(null)
     } catch (reason) {
+      if (!isCurrentPictureRequest(requests.current, requestId)) return
       setError(
         reason instanceof Error
           ? reason.message
@@ -140,8 +149,8 @@ export function Studio() {
               Local still
             </Button>
             <p className="text-[11px] leading-relaxed text-muted-foreground">
-              PNG, JPEG, or WebP up to 1.5 MB. The upload stays in the browser. Its depth
-              is a local approximation, not Depth Anything V2.
+              PNG, JPEG, or WebP up to 1.5 MB and 16 million pixels. The upload stays in
+              the browser. Its depth is a local approximation, not Depth Anything V2.
             </p>
             {error ? (
               <p role="alert" data-testid="upload-error" className="text-xs text-destructive">

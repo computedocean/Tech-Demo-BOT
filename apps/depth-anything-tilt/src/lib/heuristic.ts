@@ -3,6 +3,10 @@ export const LOCAL_APPROXIMATION_LABEL =
 
 export const MAX_UPLOAD_BYTES = 1_500_000
 export const MAX_UPLOAD_EDGE = 960
+/** Longest source edge accepted before a pixel buffer is allocated. */
+export const MAX_UPLOAD_SOURCE_EDGE = 8_192
+/** Largest source canvas accepted before a pixel buffer is allocated. */
+export const MAX_UPLOAD_PIXELS = 16_777_216
 
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"])
 
@@ -29,6 +33,23 @@ export function validateUpload(file: { size: number; type: string; name?: string
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new UploadRejected(
       "That image is over the 1.5 MB local cap. The current scene stays loaded.",
+    )
+  }
+}
+
+export function assertDecodeBudget(width: number, height: number): void {
+  const pixels = width * height
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width < 2 ||
+    height < 2 ||
+    width > MAX_UPLOAD_SOURCE_EDGE ||
+    height > MAX_UPLOAD_SOURCE_EDGE ||
+    pixels > MAX_UPLOAD_PIXELS
+  ) {
+    throw new UploadRejected(
+      "That image canvas cannot be decoded locally. The current scene stays loaded.",
     )
   }
 }

@@ -1,11 +1,13 @@
 import { assertBundledAssetUrl } from "./assets.ts"
 import {
+  assertDecodeBudget,
   estimateDepth,
   LOCAL_APPROXIMATION_LABEL,
   MAX_UPLOAD_EDGE,
   UploadRejected,
   validateUpload,
 } from "./heuristic.ts"
+import { fitWithinEdge, readImageSize } from "./image-size.ts"
 import { FIXTURE_LABEL, type SceneDefinition } from "./scenes.ts"
 
 export type PictureKind = "fixture" | "upload"
@@ -25,18 +27,22 @@ async function bitmapToRgba(
   bitmap: ImageBitmap,
   maxEdge: number,
 ): Promise<{ width: number; height: number; rgba: Uint8ClampedArray }> {
-  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height))
-  const width = Math.max(2, Math.round(bitmap.width * scale))
-  const height = Math.max(2, Math.round(bitmap.height * scale))
-  const canvas = document.createElement("canvas")
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext("2d", { willReadFrequently: true })
-  if (!context) throw new UploadRejected("This browser could not read the image.")
-  context.drawImage(bitmap, 0, 0, width, height)
-  const rgba = context.getImageData(0, 0, width, height).data
-  bitmap.close()
-  return { width, height, rgba }
+  try {
+    if (Number.isFinite(maxEdge)) assertDecodeBudget(bitmap.width, bitmap.height)
+    const fitted = fitWithinEdge(bitmap.width, bitmap.height, maxEdge)
+    const width = fitted.width
+    const height = fitted.height
+    const canvas = document.createElement("canvas")
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext("2d", { willReadFrequently: true })
+    if (!context) throw new UploadRejected("This browser could not read the image.")
+    context.drawImage(bitmap, 0, 0, width, height)
+    const rgba = context.getImageData(0, 0, width, height).data
+    return { width, height, rgba }
+  } finally {
+    bitmap.close()
+  }
 }
 
 async function decodeImageUrl(url: string) {
@@ -75,9 +81,19 @@ export async function loadFixture(scene: SceneDefinition): Promise<LoadedPicture
 
 export async function loadUpload(file: File): Promise<LoadedPicture> {
   validateUpload(file)
+  const header = readImageSize(new Uint8Array(await file.arrayBuffer()))
+  if (!header) {
+    throw new UploadRejected("Could not read that image. The current scene stays loaded.")
+  }
+  assertDecodeBudget(header.width, header.height)
+  const fitted = fitWithinEdge(header.width, header.height, MAX_UPLOAD_EDGE)
   let decoded: { width: number; height: number; rgba: Uint8ClampedArray }
   try {
-    const bitmap = await createImageBitmap(file)
+    const bitmap = await createImageBitmap(file, {
+      resizeWidth: fitted.width,
+      resizeHeight: fitted.height,
+      resizeQuality: "medium",
+    })
     decoded = await bitmapToRgba(bitmap, MAX_UPLOAD_EDGE)
   } catch (error) {
     if (error instanceof UploadRejected) throw error
