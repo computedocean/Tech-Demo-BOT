@@ -141,12 +141,13 @@ function handshake(host: string): Promise<HandshakeFacts> {
   })
 }
 
-function runOpenssl(args: string[], timeoutMs: number): Promise<string> {
+function runOpenssl(args: string[], timeoutMs: number): Promise<{ output: string; allowEndOfOutput: boolean }> {
   return new Promise((resolve, reject) => {
     const child = spawn("openssl", args, { stdio: ["ignore", "pipe", "pipe"] })
     let out = ""
     let settled = false
-    const finish = (value: string | Error) => {
+    let stopped = false
+    const finish = (value: { output: string; allowEndOfOutput: boolean } | Error) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
@@ -154,24 +155,28 @@ function runOpenssl(args: string[], timeoutMs: number): Promise<string> {
       else resolve(value)
     }
     const timer = setTimeout(() => {
+      stopped = true
       child.kill("SIGKILL")
-      finish(out)
+      finish({ output: out, allowEndOfOutput: false })
     }, timeoutMs)
     const take = (chunk: Buffer) => {
       out += chunk.toString("utf8")
-      if (parseNegotiatedGroup(out) || out.length > 200_000) child.kill("SIGTERM")
+      if (parseNegotiatedGroup(out) || out.length > 200_000) {
+        stopped = true
+        child.kill("SIGTERM")
+      }
     }
     child.stdout.on("data", take)
     child.stderr.on("data", take)
     child.once("error", (error) => finish(error))
-    child.once("close", () => finish(out))
+    child.once("close", () => finish({ output: out, allowEndOfOutput: !stopped }))
   })
 }
 
 let opensslReady: Promise<boolean> | null = null
 
 function canUseOpenssl(): Promise<boolean> {
-  opensslReady ??= runOpenssl(["version"], 3_000).then(opensslSupportsGroups).catch(() => false)
+  opensslReady ??= runOpenssl(["version"], 3_000).then((result) => opensslSupportsGroups(result.output)).catch(() => false)
   return opensslReady
 }
 
@@ -182,7 +187,7 @@ async function opensslGroup(host: string): Promise<string | null> {
       ["s_client", "-connect", `${host}:${TLS_PORT}`, "-servername", host, "-tls1_3"],
       HANDSHAKE_MS,
     )
-    return parseNegotiatedGroup(output)
+    return parseNegotiatedGroup(output.output, output.allowEndOfOutput)
   } catch {
     return null
   }

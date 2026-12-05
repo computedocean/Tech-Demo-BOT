@@ -119,20 +119,22 @@ export function groupBits(group: string | null | undefined): number | null {
   return CURVE_BITS[compact] ?? null
 }
 
-export function authenticationName(signature: string | null, keyAlgorithm: string | null, pqc: boolean): string | null {
-  const blob = `${signature ?? ""} ${keyAlgorithm ?? ""}`
-  if (!blob.trim()) return null
-  if (pqc) {
-    if (/slh|sphincs/i.test(blob)) return "SLH-DSA"
-    if (/fn-?dsa|falcon/i.test(blob)) return "FN-DSA"
-    return "ML-DSA"
-  }
-  const lower = blob.toLowerCase()
-  if (lower.includes("rsa")) return "RSA"
+function namedAlgorithm(value: string | null | undefined): string | null {
+  const lower = (value ?? "").toLowerCase()
+  if (!lower.trim()) return null
+  if (/slh-?dsa|slhdsa|sphincs/.test(lower)) return "SLH-DSA"
+  if (/fn-?dsa|fndsa|falcon/.test(lower)) return "FN-DSA"
+  if (/ml-?dsa|mldsa|dilithium/.test(lower)) return "ML-DSA"
   if (lower.includes("ed25519")) return "Ed25519"
   if (lower.includes("ed448")) return "Ed448"
-  if (lower.includes("ec") || lower.includes("ecdsa") || lower.includes("dsa")) return "ECDSA"
-  return keyAlgorithm
+  if (lower.includes("rsa")) return "RSA"
+  if (lower.includes("ec") || lower.includes("ecdsa")) return "ECDSA"
+  return null
+}
+
+/** Leaf public key first. The signature algorithm is the issuer's and must not relabel an EC leaf as RSA. */
+export function authenticationName(signature: string | null, keyAlgorithm: string | null): string | null {
+  return namedAlgorithm(keyAlgorithm) ?? namedAlgorithm(signature) ?? keyAlgorithm
 }
 
 export function hasForwardSecrecy(version: string, cipher: string | null): boolean | null {
@@ -153,8 +155,15 @@ export function opensslSupportsGroups(versionText: string): boolean {
   return major > 3 || (major === 3 && minor >= 5)
 }
 
-/** Read only the published OpenSSL 3.5 line. Never infer a group from a cipher line. */
-export function parseNegotiatedGroup(output: string): string | null {
+/**
+ * Read only a finished "Negotiated TLS1.3 group" line.
+ * A token that ends at the buffer boundary is incomplete unless the process has already exited.
+ */
+export function parseNegotiatedGroup(output: string, allowEndOfOutput = false): string | null {
   const match = /Negotiated TLS1\.3 group:\s*([A-Za-z0-9_]+)/.exec(output)
-  return match?.[1] ?? null
+  if (!match) return null
+  const next = output[match.index + match[0].length]
+  if (next === undefined) return allowEndOfOutput ? (match[1] ?? null) : null
+  if (next === "\n" || next === "\r" || /\s/.test(next)) return match[1] ?? null
+  return null
 }

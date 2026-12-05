@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { assessHandshake } from "./assess.ts"
-import { readGroupName } from "./groups.ts"
+import { buildDeskAsset } from "./cbom.ts"
+import { authenticationName, readGroupName } from "./groups.ts"
 import { EXAMPLE_AT, type CertFacts, type HandshakeFacts } from "./types.ts"
 
 function certificate(partial: Partial<CertFacts> = {}): CertFacts {
@@ -113,6 +114,29 @@ describe("ratings", () => {
     expect(rated.tlsOverride).toBe(true)
     expect(rated.pqcReady).toBe(false)
     expect(rated.groupLabel).toBe("X25519MLKEM768")
+  })
+
+  test("an EC leaf keeps its key type when the issuer signature is RSA", () => {
+    expect(authenticationName("sha256WithRSAEncryption", "id-ecPublicKey")).toBe("ECDSA")
+    const desk = buildDeskAsset(
+      facts({
+        cert: certificate({ keyAlgorithm: "id-ecPublicKey", signatureAlgorithm: "sha256WithRSAEncryption" }),
+      }),
+    )
+    expect(desk.certLabel.startsWith("ECDSA")).toBe(true)
+    expect((desk.cbom.cryptographic_primitives as { authentication: string }).authentication).toBe("ECDSA")
+  })
+
+  test("a failed handshake is not described as a TLS 1.2 override", () => {
+    const rated = assessHandshake(
+      facts({ probeStatus: "failed", protocol: null, cipher: null, group: null, cert: null, error: "connect ECONNREFUSED" }),
+    )
+    expect(rated.rating).toBe("quantum-vulnerable")
+    expect(rated.tlsOverride).toBe(false)
+    expect(rated.priority).toBe("CRITICAL")
+    expect(rated.scoreLines.join(" ")).not.toContain("TLS 1.2-or-below override")
+    expect(rated.effort.toLowerCase()).not.toContain("hybrid group")
+    expect(rated.effort).toContain("port 443")
   })
 
   test("a legacy cipher is quantum-vulnerable", () => {

@@ -149,7 +149,7 @@ function vulnerableComponents(facts: HandshakeFacts, assessment: ReturnType<type
       component: "Authentication/Signature",
       algorithm,
       quantum_vulnerable: !pqc,
-      algorithm_type: pqc ? "Post-quantum signature" : authenticationName(facts.cert.signatureAlgorithm, facts.cert.keyAlgorithm, false) === "RSA" ? "RSA" : "Elliptic Curve Cryptography",
+      algorithm_type: pqc ? "Post-quantum signature" : authenticationName(facts.cert.signatureAlgorithm, facts.cert.keyAlgorithm) === "RSA" ? "RSA" : "Elliptic Curve Cryptography",
       broken_by: pqc ? null : "Shor's algorithm",
       security_level_classical: pqc ? "Post-quantum" : "Classical",
       security_level_quantum: pqc ? "Designed to resist Shor's algorithm" : "Not secure against a cryptographically relevant quantum computer",
@@ -207,7 +207,7 @@ export function buildDeskAsset(facts: HandshakeFacts): DeskAsset {
             : assessment.groupLabel
   const components = vulnerableComponents(facts, assessment)
   const confirmed = components.filter((row) => row.quantum_vulnerable === true)
-  const auth = authenticationName(facts.cert?.signatureAlgorithm ?? null, facts.cert?.keyAlgorithm ?? null, assessment.certIsPqc === true)
+  const auth = authenticationName(facts.cert?.signatureAlgorithm ?? null, facts.cert?.keyAlgorithm ?? null)
   const cbom: Record<string, unknown> = {
     _host: facts.host,
     _port: facts.port,

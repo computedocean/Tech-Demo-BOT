@@ -184,5 +184,10 @@ describe("openssl text", () => {
     const output = "Protocol version: TLSv1.3\nCiphersuite: TLS_AES_128_GCM_SHA256\nNegotiated TLS1.3 group: X25519MLKEM768\n"
     expect(parseNegotiatedGroup(output)).toBe("X25519MLKEM768")
     expect(parseNegotiatedGroup("Ciphersuite: TLS_AES_128_GCM_SHA256\n")).toBeNull()
+    expect(parseNegotiatedGroup("Negotiated TLS1.3 group: X25519ML")).toBeNull()
+    expect(parseNegotiatedGroup("Negotiated TLS1.3 group: X25519MLKEM768")).toBeNull()
+    expect(parseNegotiatedGroup("Negotiated TLS1.3 group: X25519MLKEM768\n")).toBe("X25519MLKEM768")
+    expect(parseNegotiatedGroup("Negotiated TLS1.3 group: X25519MLKEM768", true)).toBe("X25519MLKEM768")
+    expect(parseNegotiatedGroup("Negotiated TLS1.3 group: X25519ML", true)).toBe("X25519ML")
   })
 })

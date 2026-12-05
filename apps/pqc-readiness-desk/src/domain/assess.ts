@@ -89,20 +89,26 @@ export function assessHandshake(facts: HandshakeFacts): Assessment {
     kexIsPqc = false
     pqcHybrid = false
     pqcReady = false
-    tlsOverride = true
-    reasons.push("The TLS handshake did not complete, so no hybrid group was negotiated.")
+    tlsOverride = false
+    reasons.push("The TLS handshake did not complete, so no protocol version or hybrid group was observed.")
     if (facts.error) reasons.push(facts.error)
     nextSteps.push("Confirm this hostname serves TLS on port 443, then probe it again.")
-  } else if (tlsVersion === "NO_TLS" || below || tlsVersion === "SSL") {
+  } else if (tlsVersion === "NO_TLS") {
+    rating = "quantum-vulnerable"
+    kexIsPqc = false
+    pqcHybrid = false
+    pqcReady = false
+    tlsOverride = false
+    reasons.push("No TLS version was recorded, so this endpoint is not hybrid-ready.")
+    nextSteps.push("Serve TLS 1.3, then enable a hybrid group such as X25519MLKEM768.")
+  } else if (below || tlsVersion === "SSL") {
     rating = "quantum-vulnerable"
     kexIsPqc = false
     pqcHybrid = false
     pqcReady = false
     tlsOverride = true
     reasons.push(
-      tlsVersion === "NO_TLS"
-        ? "No TLS version was recorded, so this endpoint is not hybrid-ready."
-        : `${protocolLabel(tlsVersion)} cannot negotiate a hybrid group such as X25519MLKEM768. TLS 1.2 and below are rated quantum-vulnerable.`,
+      `${protocolLabel(tlsVersion)} cannot negotiate a hybrid group such as X25519MLKEM768. TLS 1.2 and below are rated quantum-vulnerable.`,
     )
     if (!unreadable && tlsVersion !== "NO_TLS") {
       reasons.push(`The recorded group name is ${groupLabel}. It is not treated as a negotiated hybrid on this protocol.`)
@@ -207,7 +213,10 @@ export function assessHandshake(facts: HandshakeFacts): Assessment {
   const timeline = TIMELINE[priority]
   let complexity = "MEDIUM"
   let effort = "Enable a hybrid group such as X25519MLKEM768 and plan a post-quantum certificate."
-  if (rating === "unknown") {
+  if (failed) {
+    complexity = "HIGH"
+    effort = "The handshake did not finish. Confirm TLS is served on port 443, then probe again."
+  } else if (rating === "unknown") {
     complexity = priority === "CRITICAL" ? "HIGH" : "MEDIUM"
     effort = "Report the negotiated group, then enable X25519MLKEM768 if it is still classical."
   } else if (priority === "LOW") {
@@ -250,7 +259,7 @@ export function assessHandshake(facts: HandshakeFacts): Assessment {
 export function certDisplay(facts: HandshakeFacts, pqc: boolean): { certLabel: string; signatureLabel: string } {
   const cert = facts.cert
   if (!cert) return { certLabel: "No certificate", signatureLabel: "not reported" }
-  const auth = authenticationName(cert.signatureAlgorithm, cert.keyAlgorithm, pqc)
+  const auth = authenticationName(cert.signatureAlgorithm, cert.keyAlgorithm)
   const size = cert.keySize ? ` ${cert.keySize}` : ""
   const curve = cert.curve && !pqc ? ` ${cert.curve}` : ""
   return {
