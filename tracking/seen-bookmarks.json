@@ -185,6 +185,13 @@
       "url": "https://x.com/rvaniaaaa/status/2127740716407243157",
       "date": "2026-12-02",
       "app": "apps/a2a-relay-desk"
+    },
+    {
+      "id": "2128279276902650222",
+      "title": "AC-Scanner (PQC readiness / CBOM, qubitac/AC-Scanner, AGPL-3.0)",
+      "url": "https://x.com/three_cube/status/2128279276902650222",
+      "date": "2026-12-04",
+      "app": "apps/pqc-readiness-desk"
     }
   ],
   "skipped": [
