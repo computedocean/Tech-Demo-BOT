@@ -1,0 +1,88 @@
+{
+  "cbom_version": "1.0",
+  "note": "Synthetic partial import for this desk. Not a live scan.",
+  "assets": [
+    {
+      "_host": "plain.example.test",
+      "_port": 80,
+      "tls_enabled": false,
+      "probe_status": "redirect",
+      "extra_asset_field": "kept",
+      "tls_configuration": {
+        "version": "NO_TLS",
+        "cipher_suite": null,
+        "has_forward_secrecy": null
+      },
+      "pqc_migration": {
+        "priority": "INFO",
+        "priority_score": 0,
+        "timeline": "N/A",
+        "complexity": "LOW",
+        "effort": "Enable TLS first"
+      },
+      "quantum_vulnerability": {
+        "pqc_ready": null,
+        "key_exchange_safe": null,
+        "certificate_safe": null,
+        "vulnerable_components": []
+      },
+      "http_service": {
+        "status_code": 301,
+        "status_description": "Redirects to HTTPS"
+      },
+      "asset": {
+        "host": "plain.example.test",
+        "port": 80,
+        "timestamp": "2026-12-04T15:00:00.000Z"
+      }
+    },
+    {
+      "_host": "edge.example.test",
+      "_port": 443,
+      "tls_enabled": true,
+      "probe_status": "success",
+      "bonus_field": true,
+      "tls_configuration": {
+        "version": "TLS13",
+        "cipher_suite": "TLS_AES_256_GCM_SHA384",
+        "has_forward_secrecy": true
+      },
+      "curve_information": {
+        "key_exchange_group": "SecP384r1MLKEM1024",
+        "pqc_hybrid": true
+      },
+      "certificate_curve": {
+        "signature_algorithm": "ecdsa-with-SHA384",
+        "public_key_algorithm": "id-ecPublicKey",
+        "key_size": 384,
+        "pqc_safe": false
+      },
+      "detailed_certificate_analysis": {
+        "signature_algorithm": "ecdsa-with-SHA384",
+        "public_key_algorithm": "id-ecPublicKey",
+        "key_size_bits": 384,
+        "ec_curve": "secp384r1"
+      },
+      "quantum_vulnerability": {
+        "pqc_ready": true,
+        "key_exchange_safe": true,
+        "certificate_safe": false,
+        "vulnerable_components": []
+      },
+      "pqc_migration": {
+        "priority": "MEDIUM",
+        "priority_score": 30
+      },
+      "certificate": {
+        "subject": "CN=edge.example.test",
+        "valid": true,
+        "key_algorithm": "id-ecPublicKey"
+      },
+      "asset": {
+        "host": "edge.example.test",
+        "port": 443,
+        "timestamp": "2026-12-04T15:00:00.000Z"
+      }
+    }
+  ]
+}
