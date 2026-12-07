@@ -1,0 +1,5 @@
+These PNG fixtures are original illustrations rendered by scripts/generate-scenes.ts.
+Each pair is one RGB image and one single-channel depth map of the same resolution.
+In the depth PNG, 0 is far and 255 is near. The values are a precomputed relative-depth fixture authored with the picture.
+They are not outputs of Depth Anything V2, and they are not official example photos.
+Do not replace them with downloaded checkpoints or hotlinked images.
