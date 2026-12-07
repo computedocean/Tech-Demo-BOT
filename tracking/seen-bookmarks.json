@@ -13,22 +13,10 @@
       "date": "2026-11-04"
     },
     {
-      "id": "2117234971735924856",
-      "title": "Busabase (open-source agent system of record)",
-      "url": "https://x.com/kellypeilinchan/status/2117234971735924856",
-      "date": "2026-11-05"
-    },
-    {
-      "id": "2118239590473666848",
-      "title": "mewo (animated React/shadcn component registry)",
-      "url": "https://x.com/csaba_kissi/status/2118239590473666848",
-      "date": "2026-11-06"
-    },
-    {
-      "id": "2119451556190044515",
-      "title": "ReactDrops (Liquid Glass Orb / animated React components)",
-      "url": "https://x.com/basit_designs/status/2119451556190044515",
-      "date": "2026-11-09"
+      "id": "2125611160808599996",
+      "title": "AI security practice labs (microsoft/AI-Red-Teaming-Playground-Labs, AIGoat, prompt-injection-ctf)",
+      "url": "https://x.com/hetmehtaa/status/2125611160808599996",
+      "date": "2026-11-26"
     }
   ],
   "approved": [
@@ -52,7 +40,196 @@
       "url": "https://x.com/DanKornas/status/2119692969133400510",
       "date": "2026-11-11",
       "app": "apps/connectonion-switchboard"
+    },
+    {
+      "id": "2118239590473666848",
+      "title": "mewo (animated React/shadcn component registry)",
+      "url": "https://x.com/csaba_kissi/status/2118239590473666848",
+      "date": "2026-11-06",
+      "app": "apps/mewo-motion-playground"
+    },
+    {
+      "id": "2119451556190044515",
+      "title": "ReactDrops (Liquid Glass Orb / animated React components)",
+      "url": "https://x.com/basit_designs/status/2119451556190044515",
+      "date": "2026-11-09",
+      "app": "apps/reactdrops-liquid-glass"
+    },
+    {
+      "id": "2117976409125564822",
+      "title": "JSON Canvas (open infinite-canvas file format)",
+      "url": "https://x.com/humzaakhalid/status/2117976409125564822",
+      "date": "2026-11-12",
+      "app": "apps/json-canvas-playground",
+      "pr": 7
+    },
+    {
+      "id": "2120192217482690735",
+      "title": "HYPER3D Rigging (prompt-editable auto-rig + animate API)",
+      "url": "https://x.com/DeemosTech/status/2120192217482690735",
+      "date": "2026-11-12",
+      "app": "apps/hyper3d-rig-lab",
+      "pr": 8,
+      "pr_state": "closed"
+    },
+    {
+      "id": "2119325231026434464",
+      "title": "OpenBot (CopilotKit self-hostable AI coworker workspace)",
+      "url": "https://x.com/alanhoward/status/2119325231026434464",
+      "date": "2026-11-13",
+      "app": "apps/openbot-coworker-desk"
+    },
+    {
+      "id": "2120084045220524318",
+      "title": "TradingKit (AI strategy research lab: plain-English idea to Pine Script v6 backtest, MCP server)",
+      "url": "https://x.com/DaviddDotTech/status/2120084045220524318",
+      "date": "2026-11-13",
+      "app": "apps/tradingkit-idea-lab",
+      "pr": 10
+    },
+    {
+      "id": "2121662771565879334",
+      "title": "Parallax (open-source AI image, video and audio studio, MIT, mock-by-default)",
+      "url": "https://x.com/nickvasilescu/status/2121662771565879334",
+      "date": "2026-11-14",
+      "app": "apps/parallax-studio"
+    },
+    {
+      "id": "2121961437559980092",
+      "title": "Archify (natural language / codebase to interactive architecture diagrams, agent skill)",
+      "url": "https://x.com/tom_doerr/status/2121961437559980092",
+      "date": "2026-11-16",
+      "app": "apps/archify-diagram-studio"
+    },
+    {
+      "id": "2122317784902234136",
+      "title": "NautilusTrader (Rust-core, Python-API event-driven backtest + live trading engine)",
+      "url": "https://x.com/quantscience_/status/2122317784902234136",
+      "date": "2026-11-17",
+      "app": "apps/nautilus-backtest-lab"
+    },
+    {
+      "id": "2121943855075635255",
+      "title": "LottieFiles motion-design-skill (universal motion principles for AI agents, MIT)",
+      "url": "https://x.com/anstapnever/status/2121943855075635255",
+      "date": "2026-11-15",
+      "app": "apps/lottie-motion-lab"
+    },
+    {
+      "id": "2121632355555397802",
+      "title": "AI Agent Lens (tradingview-indicator-for-ai-agents: Pine v6 candle-to-JSON packets for AI agents, MIT)",
+      "url": "https://x.com/foodloss_otoko/status/2121632355555397802",
+      "date": "2026-11-19",
+      "app": "apps/agent-lens-desk"
+    },
+    {
+      "id": "2123405770339369124",
+      "title": "GTA 6 clip-page planner (local-first creator desk)",
+      "url": "https://x.com/Bober_smart/status/2123405770339369124",
+      "date": "2026-11-19",
+      "app": "apps/gta6-clip-desk",
+      "note": "user-requested via link, inspiration only"
+    },
+    {
+      "id": "2121948225020023120",
+      "title": "Pathwarden (open-source AD/Entra attack-path management, Apache-2.0)",
+      "url": "https://x.com/g0h4n_0/status/2121948225020023120",
+      "date": "2026-11-20",
+      "app": "apps/pathwarden-path-desk"
+    },
+    {
+      "id": "2124170727473500234",
+      "title": "ffmpeg-skill (kajisho5/ffmpeg-skill: 42 FFmpeg tools + MCP server for coding agents, MIT)",
+      "url": "https://x.com/gippp69/status/2124170727473500234",
+      "date": "2026-11-23",
+      "app": "apps/ffmpeg-skill-cutroom"
+    },
+    {
+      "id": "2124569189570498823",
+      "title": "Hunyuan3D-2 (Tencent text/image-to-textured-3D-mesh model)",
+      "url": "https://x.com/0x_rody/status/2124569189570498823",
+      "date": "2026-11-28",
+      "app": "apps/hunyuan3d-forge"
+    },
+    {
+      "id": "2126685074389159995",
+      "title": "three.quarks (three.js particle / VFX engine, MIT)",
+      "url": "https://x.com/0xCarrera/status/2126685074389159995",
+      "date": "2026-11-28",
+      "app": "apps/three-quarks-vfx"
+    },
+    {
+      "id": "2126620868013109740",
+      "title": "LangExtract (google/langextract: LLM structured extraction with source grounding)",
+      "url": "https://x.com/RoundtableSpace/status/2126620868013109740",
+      "date": "2026-11-30",
+      "app": "apps/langextract-grounding-lab"
+    },
+    {
+      "id": "2127416913332482111",
+      "title": "Repomix (yamadashy/repomix: pack a repository into an AI-friendly file, MIT)",
+      "url": "https://x.com/shmidtqq/status/2127416913332482111",
+      "date": "2026-11-30",
+      "app": "apps/repomix-pack-desk"
+    },
+    {
+      "id": "2122098298295054387",
+      "title": "Depth Anything V2 (monocular depth estimation foundation model, Apache-2.0)",
+      "url": "https://x.com/choopyplug1/status/2122098298295054387",
+      "date": "2026-11-15",
+      "app": "apps/depth-anything-tilt"
+    },
+    {
+      "id": "2127740716407243157",
+      "title": "A2A (Agent2Agent protocol, a2aproject/A2A, Apache-2.0)",
+      "url": "https://x.com/rvaniaaaa/status/2127740716407243157",
+      "date": "2026-12-02",
+      "app": "apps/a2a-relay-desk"
+    },
+    {
+      "id": "2128279276902650222",
+      "title": "AC-Scanner (PQC readiness / CBOM, qubitac/AC-Scanner, AGPL-3.0)",
+      "url": "https://x.com/three_cube/status/2128279276902650222",
+      "date": "2026-12-04",
+      "app": "apps/pqc-readiness-desk"
     }
   ],
-  "skipped": []
+  "skipped": [
+    {
+      "id": "2117234971735924856",
+      "title": "Busabase (open-source agent system of record)",
+      "url": "https://x.com/kellypeilinchan/status/2117234971735924856",
+      "date": "2026-11-05"
+    },
+    {
+      "id": "2119855179973509344",
+      "title": "Jane Street socratic-tutor (agent skill)",
+      "url": "https://x.com/DaviddDotTech/status/2119855179973509344",
+      "date": "2026-11-12"
+    },
+    {
+      "id": "2117788886940221821",
+      "title": "MiroFish (multi-agent prediction sandbox)",
+      "url": "https://x.com/51bodila/status/2117788886940221821",
+      "date": "2026-11-12"
+    },
+    {
+      "id": "2118247442969715052",
+      "title": "Mercury Agent (permission-hardened local agent + desktop, MIT)",
+      "url": "https://x.com/mercury__agent/status/2118247442969715052",
+      "date": "2026-11-05"
+    },
+    {
+      "id": "2119913172677304408",
+      "title": "Hermes Agent (Nous Research self-improving agent: learning loop, skills, plugins)",
+      "url": "https://x.com/HermesWatcher/status/2119913172677304408",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "2121268300499874190",
+      "title": "REA / Reverse Engineer Anything (morluto/rea: agent CLI + MCP for reverse engineering, MIT)",
+      "url": "https://x.com/ArchiveExplorer/status/2121268300499874190",
+      "date": "2026-11-18"
+    }
+  ]
 }
